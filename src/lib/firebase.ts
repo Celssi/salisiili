@@ -9,12 +9,22 @@ const requiredEnvVars = [
   'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
   'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID',
   'NEXT_PUBLIC_FIREBASE_APP_ID',
-];
+] as const;
 
-const missing = requiredEnvVars.filter(key => !process.env[key]);
-if (missing.length > 0) {
-  throw new Error(`Missing required Firebase env vars: ${missing.join(', ')}`);
+function validateFirebaseConfig() {
+  if (typeof window === 'undefined') {
+    const missing = requiredEnvVars.filter(
+      (key) => !process.env[key] || process.env[key] === ''
+    );
+    if (missing.length > 0) {
+      throw new Error(
+        `Missing required Firebase env vars: ${missing.join(', ')}. Check .env file.`
+      );
+    }
+  }
 }
+
+validateFirebaseConfig();
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,

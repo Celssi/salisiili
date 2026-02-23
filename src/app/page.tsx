@@ -14,6 +14,7 @@ import CalendarView from '@/components/CalendarView';
 import StatsView from '@/components/StatsView';
 import ProfileView from '@/components/ProfileView';
 import ExerciseLibrary from '@/components/ExerciseLibrary';
+import HistoriaView from '@/components/HistoriaView';
 
 // Component that handles search params logic
 function HomeContent() {
@@ -21,28 +22,20 @@ function HomeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Get view from URL parameter, default to 'current'
-  const getViewFromUrl = (): WorkoutView => {
-    const view = searchParams.get('view');
-    if (
-      view &&
-      ['current', 'calendar', 'stats', 'profile', 'exercises'].includes(view)
-    ) {
-      return view as WorkoutView;
-    }
-    return 'current';
-  };
+  // Derive view directly from URL so direct navigation (e.g. ?view=history) works
+  const viewFromUrl = searchParams.get('view');
+  const activeView: WorkoutView =
+    viewFromUrl &&
+    ['current', 'calendar', 'stats', 'history', 'profile', 'exercises'].includes(
+      viewFromUrl
+    )
+      ? (viewFromUrl as WorkoutView)
+      : 'current';
 
-  const [activeView, setActiveView] = useState<WorkoutView>(getViewFromUrl);
   const [hasOngoingWorkout, setHasOngoingWorkout] = useState(false);
 
   // Register PWA service worker and get install state
   const { isInstallable, installPWA } = usePWA();
-
-  // Update activeView when URL changes
-  useEffect(() => {
-    setActiveView(getViewFromUrl());
-  }, [searchParams]);
 
   // Function to handle view changes and update URL
   const handleViewChange = (view: WorkoutView) => {
@@ -97,6 +90,8 @@ function HomeContent() {
         return <CalendarView />;
       case 'stats':
         return <StatsView />;
+      case 'history':
+        return <HistoriaView />;
       case 'profile':
         return <ProfileView />;
       case 'exercises':

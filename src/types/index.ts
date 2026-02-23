@@ -102,6 +102,7 @@ export interface UserExerciseStats {
 export type WorkoutView =
   | 'calendar'
   | 'stats'
+  | 'history'
   | 'current'
   | 'profile'
   | 'exercises';

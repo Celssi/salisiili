@@ -1,8 +1,11 @@
 import { VertexAI } from '@google-cloud/vertexai';
 import { DEFAULT_EXERCISES } from '@/types';
 
-// Project configuration
-const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'salisiili';
+// Project configuration - use VERTEX_AI_PROJECT_ID for Vertex AI (billing required), falls back to Firebase project
+const project =
+  process.env.VERTEX_AI_PROJECT_ID ||
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+  'celssi';
 const location = 'europe-north1'; // Vertex AI location
 
 // Initialize Vertex AI client with credentials
@@ -47,7 +50,7 @@ try {
   });
 
   slowModel = vertexAI.getGenerativeModel({
-    model: 'gemini-2.5-flash-lite',
+    model: 'gemini-2.5-flash',
     generationConfig: {
       maxOutputTokens: 8192,
       temperature: 0.2,

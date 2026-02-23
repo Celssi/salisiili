@@ -143,6 +143,14 @@ export default function AppHeader({
                   </Button>
                   <Button
                     size="sm"
+                    variant={activeView === 'history' ? 'solid' : 'ghost'}
+                    colorPalette="blue"
+                    onClick={() => onViewChange('history')}
+                  >
+                    Historia
+                  </Button>
+                  <Button
+                    size="sm"
                     variant={activeView === 'exercises' ? 'solid' : 'ghost'}
                     colorPalette="blue"
                     onClick={() => onViewChange('exercises')}
@@ -302,6 +310,17 @@ export default function AppHeader({
                 size="md"
               >
                 📊 Tilastot
+              </Button>
+
+              <Button
+                variant={activeView === 'history' ? 'solid' : 'ghost'}
+                colorPalette={activeView === 'history' ? 'blue' : 'gray'}
+                justifyContent="flex-start"
+                w="full"
+                onClick={() => handleViewClick('history')}
+                size="md"
+              >
+                📜 Historia
               </Button>
 
               <Button

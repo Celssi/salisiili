@@ -8,7 +8,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { userGoals, currentProgram, recentWorkouts, userFeedback } = body;
+    const {
+      userGoals,
+      currentProgram,
+      recentWorkouts,
+      userFeedback,
+      userExerciseStats,
+    } = body;
 
     if (!userGoals || !currentProgram || !userFeedback) {
       return NextResponse.json(
@@ -17,11 +23,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const statsForPrompt = (userExerciseStats || []).map(
+      (s: { exerciseId?: string; lastWeight?: number; maxWeight?: number }) => ({
+        exerciseId: s.exerciseId,
+        lastWeight: s.lastWeight ?? 0,
+        maxWeight: s.maxWeight ?? 0,
+      })
+    );
+
     const result = await weeklyCheckIn(
       userGoals,
       currentProgram,
       recentWorkouts || [],
-      userFeedback
+      userFeedback,
+      statsForPrompt
     );
 
     if (result.success) {

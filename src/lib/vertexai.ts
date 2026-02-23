@@ -319,7 +319,8 @@ export async function weeklyCheckIn(
     achievements?: string;
     goalsChanged?: boolean;
     newGoals?: string;
-  }
+  },
+  userExerciseStats: { exerciseId: string; lastWeight: number; maxWeight: number }[] = []
 ): Promise<AIResponse> {
   try {
     const prompt = `
@@ -330,6 +331,9 @@ ${JSON.stringify(currentProgram, null, 2)}
 
 Viimeaikaiset treenit (viimeiset 7 päivää):
 ${JSON.stringify(recentWorkouts, null, 2)}
+
+Käyttäjän painohistoria per liike (exerciseId, lastWeight, maxWeight kg):
+${JSON.stringify(userExerciseStats, null, 2)}
 
 Käyttäjän palaute:
 - Vaikeusarvio: ${userFeedback.difficultyRating}/10
@@ -395,6 +399,14 @@ Guidelines:
 - Provide specific, actionable recommendations
 - Be encouraging and supportive
 - IMPORTANT: Only suggest exercises that exist in the available exercises list above
+
+Weight adjustment rules:
+- ALWAYS use lastWeight/maxWeight from painohistoria when suggesting weightAdjustments. Do NOT guess weights.
+- Prefer small increments: 2.5-5% increases when difficulty is low (<4) and user completes sets well
+- Avoid large jumps; never suggest more than 10% increase in one step
+- Consider completion rate and rep performance from recent workouts
+- Only suggest weight changes when you have sufficient data (recent workouts, user feedback, or painohistoria)
+- For bodyweight exercises (kehonpaino), do not suggest weight adjustments
 
 Return only valid JSON without any markdown formatting.
 `;

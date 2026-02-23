@@ -5,6 +5,7 @@ import {
   Container,
   Heading,
   VStack,
+  HStack,
   Text,
   Card,
   Badge,
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { InputGroup } from '@/components/ui/input-group';
 import { Separator } from '@chakra-ui/react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   Play,
@@ -38,6 +39,12 @@ import {
   Activity,
 } from 'lucide-react';
 import { DEFAULT_EXERCISES, Exercise, translateMuscleGroup } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import {
+  getUserExerciseStats,
+  getExerciseProgressHistory,
+} from '@/lib/firestore';
+import { Timestamp } from 'firebase/firestore';
 
 // Color palette for muscle group badges
 const getMuscleGroupColor = (muscleGroup: string): string => {
@@ -53,6 +60,7 @@ const getMuscleGroupColor = (muscleGroup: string): string => {
     calves: 'cyan',
     abs: 'yellow',
     obliques: 'orange',
+    cardio: 'red',
   };
 
   return colorMap[muscleGroup] || 'gray';
@@ -109,6 +117,50 @@ function ExerciseDetailModal({
   isOpen,
   onClose,
 }: ExerciseDetailModalProps) {
+  const { user } = useAuth();
+  const [exerciseStats, setExerciseStats] = useState<{
+    lastWeight: number;
+    maxWeight: number;
+  } | null>(null);
+  const [exerciseProgress, setExerciseProgress] = useState<
+    { date: Timestamp; maxWeight: number }[]
+  >([]);
+
+  useEffect(() => {
+    if (
+      isOpen &&
+      exercise &&
+      user?.email &&
+      exercise.equipment !== 'kehonpaino' &&
+      exercise.equipment !== 'ei välineitä'
+    ) {
+      let cancelled = false;
+      setExerciseStats(null);
+      setExerciseProgress([]);
+      Promise.all([
+        getUserExerciseStats(user.email, exercise.id),
+        getExerciseProgressHistory(user.email, exercise.id, 10),
+      ])
+        .then(([stats, progress]) => {
+          if (!cancelled) {
+            setExerciseStats(
+              stats
+                ? { lastWeight: stats.lastWeight, maxWeight: stats.maxWeight }
+                : null
+            );
+            setExerciseProgress(progress || []);
+          }
+        })
+        .catch(err => console.error('Error fetching exercise stats:', err));
+      return () => {
+        cancelled = true;
+      };
+    } else if (!isOpen) {
+      setExerciseStats(null);
+      setExerciseProgress([]);
+    }
+  }, [isOpen, exercise?.id, exercise?.equipment, user?.email]);
+
   if (!exercise) return null;
 
   return (
@@ -220,6 +272,58 @@ function ExerciseDetailModal({
                   <Text color="gray.700">{exercise.instructions}</Text>
                 </Box>
               )}
+
+              {exercise.equipment !== 'kehonpaino' &&
+                exercise.equipment !== 'ei välineitä' && (
+                  <Box>
+                    <Text fontWeight="semibold" mb={2}>
+                      Painohistoria:
+                    </Text>
+                    {exerciseStats ? (
+                      <VStack gap={2} align="stretch">
+                        <HStack gap={4}>
+                          <Text fontSize="sm" color="gray.600">
+                            Viimeisin paino: {exerciseStats.lastWeight} kg
+                          </Text>
+                          <Text fontSize="sm" color="gray.600">
+                            Enimmäispaino: {exerciseStats.maxWeight} kg
+                          </Text>
+                        </HStack>
+                        {exerciseProgress.length > 0 && (
+                          <Box>
+                            <Text fontSize="xs" color="gray.500" mb={1}>
+                              Viimeisimmät treenit:
+                            </Text>
+                            <VStack gap={1} align="stretch">
+                              {exerciseProgress.map((p, i) => (
+                                <HStack
+                                  key={i}
+                                  justify="space-between"
+                                  fontSize="sm"
+                                >
+                                  <Text>
+                                    {p.date?.toDate?.()
+                                      ? new Date(
+                                          p.date.toDate()
+                                        ).toLocaleDateString('fi-FI')
+                                      : '-'}
+                                  </Text>
+                                  <Text fontWeight="medium">
+                                    {p.maxWeight} kg
+                                  </Text>
+                                </HStack>
+                              ))}
+                            </VStack>
+                          </Box>
+                        )}
+                      </VStack>
+                    ) : (
+                      <Text fontSize="sm" color="gray.500">
+                        Ei painohistoriaa
+                      </Text>
+                    )}
+                  </Box>
+                )}
             </VStack>
           </VStack>
         </DialogBody>

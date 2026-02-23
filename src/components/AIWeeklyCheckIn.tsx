@@ -38,14 +38,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
-  checkWeeklyAICheckIn,
   performWeeklyCheckIn,
   extractUserGoalsFromProfile,
   WeeklyCheckInQuestions,
 } from '@/lib/aiService';
 import { UserGoals } from '@/lib/vertexai';
 import { getUser, getActiveWorkoutProgram } from '@/lib/firestore';
-import { User, WorkoutProgram } from '@/types';
+import { User } from '@/types';
 
 interface AIWeeklyCheckInProps {
   onCheckInComplete: () => void;
@@ -55,9 +54,7 @@ export default function AIWeeklyCheckIn({
   onCheckInComplete,
 }: AIWeeklyCheckInProps) {
   const { user } = useAuth();
-  const [checkInData, setCheckInData] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<User | null>(null);
-  const [, setActiveProgram] = useState<WorkoutProgram | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState(1);
@@ -100,38 +97,26 @@ export default function AIWeeklyCheckIn({
     onClose();
   };
 
+  // Fetch user profile when dialog opens (needed for submitCheckIn)
   useEffect(() => {
-    checkForWeeklyCheckIn();
-  }, [user]);
-
-  const checkForWeeklyCheckIn = async () => {
-    if (!user || !user.email) return;
-
-    setIsLoading(true);
-    try {
-      const [profile, program, checkInStatus] = await Promise.all([
-        getUser(user.email),
-        getActiveWorkoutProgram(user.email),
-        checkWeeklyAICheckIn(user.email),
-      ]);
-
-      setUserProfile(profile);
-      setActiveProgram(program);
-      setCheckInData(checkInStatus);
-
-      // Auto-open the dialog if check-in is due
-      if (
-        checkInStatus?.weeklyCheckInDue ||
-        checkInStatus?.needsWeightAdjustment
-      ) {
-        onOpen();
-      }
-    } catch (error) {
-      console.error('Error checking weekly check-in:', error);
-    } finally {
-      setIsLoading(false);
+    if (open && user?.email) {
+      let cancelled = false;
+      setIsLoading(true);
+      Promise.all([getUser(user.email), getActiveWorkoutProgram(user.email)])
+        .then(([profile]) => {
+          if (!cancelled) {
+            setUserProfile(profile);
+          }
+        })
+        .catch(err => console.error('Error fetching profile:', err))
+        .finally(() => {
+          if (!cancelled) setIsLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
     }
-  };
+  }, [open, user?.email]);
 
   const handleSliderChange = (
     field: keyof WeeklyCheckInQuestions,
@@ -571,28 +556,20 @@ export default function AIWeeklyCheckIn({
     </VStack>
   );
 
-  // Don't show if no check-in is needed
-  if (!checkInData?.weeklyCheckInDue && !checkInData?.needsWeightAdjustment) {
-    return null;
-  }
-
   return (
     <>
       <Card.Root borderColor="blue.300" borderWidth={2}>
         <Card.Header>
           <HStack>
             <MessageCircle size={24} color="#3182CE" />
-            <Heading size="md">Viikottainen AI-tarkistus</Heading>
+            <Heading size="md">AI-tarkistus</Heading>
           </HStack>
         </Card.Header>
         <Card.Body>
           <VStack gap={4}>
             <Text color="gray.600">
-              {checkInData?.weeklyCheckInDue
-                ? 'Aika viikkotarkistukseen! Kerro kuinka harjoittelu on sujunut.'
-                : checkInData?.needsWeightAdjustment
-                  ? `Olet ollut ${checkInData.inactivityDays} päivää ilman harjoittelua. Haluatko säätää painoja?`
-                  : 'AI haluaa tarkistaa harjoitusohjelmaasi.'}
+              Kerro kuinka harjoittelu on sujunut ja saa AI:n suosituksia
+              ohjelmaasi.
             </Text>
 
             <Button
@@ -619,7 +596,7 @@ export default function AIWeeklyCheckIn({
             <DialogTitle>
               <HStack>
                 <MessageCircle size={24} />
-                <Text>AI Viikkotarkistus</Text>
+                <Text>AI-tarkistus</Text>
               </HStack>
             </DialogTitle>
             <DialogCloseTrigger />
@@ -666,6 +643,7 @@ export default function AIWeeklyCheckIn({
                   onClick={submitCheckIn}
                   loading={isSubmitting}
                   loadingText="Analysoidaan..."
+                  disabled={!userProfile}
                 >
                   Lähetä vastaukset
                 </Button>

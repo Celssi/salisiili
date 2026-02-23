@@ -59,7 +59,9 @@ import {
   deleteWorkout,
   getUser,
   updateExerciseStats,
+  saveExerciseWeight,
   getUserExerciseStats,
+  getExerciseProgressHistory,
   getActiveWorkoutProgram,
   getUserOngoingWorkout,
   updateWorkoutProgram,
@@ -192,6 +194,13 @@ export default function WorkoutView({
   const [suggestedTemplateIndex, setSuggestedTemplateIndex] =
     useState<number>(0);
   const [statsRefreshTrigger, setStatsRefreshTrigger] = useState<number>(0);
+  const [exerciseVideoStats, setExerciseVideoStats] = useState<{
+    lastWeight: number;
+    maxWeight: number;
+  } | null>(null);
+  const [exerciseVideoProgress, setExerciseVideoProgress] = useState<
+    { date: Timestamp; maxWeight: number }[]
+  >([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   // Initialize notification service
   useEffect(() => {
@@ -243,6 +252,47 @@ export default function WorkoutView({
     };
     loadUserProfile();
   }, [user]);
+
+  // Fetch weight history when exercise video dialog opens
+  useEffect(() => {
+    if (
+      isVideoOpen &&
+      selectedExerciseForVideo &&
+      user?.email &&
+      selectedExerciseForVideo.equipment !== 'kehonpaino' &&
+      selectedExerciseForVideo.equipment !== 'ei välineitä'
+    ) {
+      let cancelled = false;
+      setExerciseVideoStats(null);
+      setExerciseVideoProgress([]);
+      Promise.all([
+        getUserExerciseStats(user.email, selectedExerciseForVideo.id),
+        getExerciseProgressHistory(user.email, selectedExerciseForVideo.id, 10),
+      ])
+        .then(([stats, progress]) => {
+          if (!cancelled) {
+            setExerciseVideoStats(
+              stats
+                ? { lastWeight: stats.lastWeight, maxWeight: stats.maxWeight }
+                : null
+            );
+            setExerciseVideoProgress(progress || []);
+          }
+        })
+        .catch(err => console.error('Error fetching exercise stats:', err));
+      return () => {
+        cancelled = true;
+      };
+    } else if (!isVideoOpen) {
+      setExerciseVideoStats(null);
+      setExerciseVideoProgress([]);
+    }
+  }, [
+    isVideoOpen,
+    selectedExerciseForVideo?.id,
+    selectedExerciseForVideo?.equipment,
+    user?.email,
+  ]);
 
   // Load weekly workout stats and determine suggested next workout
   useEffect(() => {
@@ -982,6 +1032,17 @@ export default function WorkoutView({
     try {
       const exerciseIndex = replaceExerciseDialogRoot.exerciseIndex;
       const oldExercise = currentWorkout.exercises[exerciseIndex];
+
+      // Save old exercise's weight to history before replacing (for when user switches back)
+      const oldWeight =
+        oldExercise.targetWeight ||
+        Math.max(
+          0,
+          ...oldExercise.sets.map(s => s.weight || 0).filter(w => w > 0)
+        );
+      if (oldWeight > 0) {
+        await saveExerciseWeight(user!.email!, oldExercise.exerciseId, oldWeight);
+      }
 
       // Get user's last weight for the new exercise or use the old exercise's weight
       const stats = await getUserExerciseStats(user!.email!, newExercise.id);
@@ -2024,6 +2085,58 @@ export default function WorkoutView({
                       </Text>
                     </Box>
                   )}
+
+                  {selectedExerciseForVideo.equipment !== 'kehonpaino' &&
+                    selectedExerciseForVideo.equipment !== 'ei välineitä' && (
+                    <Box>
+                      <Text fontWeight="semibold" mb={2}>
+                        Painohistoria:
+                      </Text>
+                      {exerciseVideoStats ? (
+                        <VStack gap={2} align="stretch">
+                          <HStack gap={4}>
+                            <Text fontSize="sm" color="gray.600">
+                              Viimeisin paino: {exerciseVideoStats.lastWeight} kg
+                            </Text>
+                            <Text fontSize="sm" color="gray.600">
+                              Enimmäispaino: {exerciseVideoStats.maxWeight} kg
+                            </Text>
+                          </HStack>
+                          {exerciseVideoProgress.length > 0 && (
+                            <Box>
+                              <Text fontSize="xs" color="gray.500" mb={1}>
+                                Viimeisimmät treenit:
+                              </Text>
+                              <VStack gap={1} align="stretch">
+                                {exerciseVideoProgress.map((p, i) => (
+                                  <HStack
+                                    key={i}
+                                    justify="space-between"
+                                    fontSize="sm"
+                                  >
+                                    <Text>
+                                      {p.date?.toDate?.()
+                                        ? new Date(
+                                            p.date.toDate()
+                                          ).toLocaleDateString('fi-FI')
+                                        : '-'}
+                                    </Text>
+                                    <Text fontWeight="medium">
+                                      {p.maxWeight} kg
+                                    </Text>
+                                  </HStack>
+                                ))}
+                              </VStack>
+                            </Box>
+                          )}
+                        </VStack>
+                      ) : (
+                        <Text fontSize="sm" color="gray.500">
+                          Ei painohistoriaa
+                        </Text>
+                      )}
+                    </Box>
+                    )}
                 </VStack>
               )}
             </VStack>

@@ -13,6 +13,7 @@ export const MUSCLE_GROUP_TRANSLATIONS: Record<string, string> = {
   quads: 'etureisi',
   hamstrings: 'takareisi',
   calves: 'pohkeet',
+  cardio: 'kardio',
 };
 
 // Helper function to translate muscle groups
@@ -604,6 +605,89 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     instructions:
       'Makaa selällään, polvet koukussa, jalat lattiassa. Nosta olkapäät irti lattiasta rutistamalla vatsalihaksia. Laske hallitusti takaisin.',
     videoUrl: 'https://www.youtube.com/watch?v=xmCHVg4e5Y0',
+  },
+
+  // KEHONPAINO / EI VÄLINEITÄ
+  {
+    id: 'polkkahyppely',
+    name: 'Polkkahyppely (Jumping jacks)',
+    muscle_groups: ['cardio', 'quads', 'glutes'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Seiso suorassa, jalat yhteen, kädet sivuilla. Hypätessäsi levitä jalat ja nosta kädet ylös pään yläpuolelle. Palaa takaisin lähtöasentoon.',
+    videoUrl: 'https://www.youtube.com/watch?v=c4DAnQ6DtF8',
+  },
+  {
+    id: 'vuoripunnerrus',
+    name: 'Vuoripunnerrus (Mountain climbers)',
+    muscle_groups: ['abs', 'quads'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Aloita lankkuasennosta. Vedä vuorotellen polvet kohti rintaa nopeasti, pitäen vatsalihaksia kireinä.',
+    videoUrl: 'https://www.youtube.com/watch?v=nmwgirgXLYM',
+  },
+  {
+    id: 'burpee',
+    name: 'Burpee',
+    muscle_groups: ['cardio', 'quads', 'glutes', 'chest'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Aloita seisomalla. Kyykisty, laske kädet lattialle, hyppää jalat taakse lankkuasentoon. Tee rintapunnerrus, hyppää jalat käsiin ja nouse ylös hypäten.',
+    videoUrl: 'https://www.youtube.com/watch?v=TU8QYVW0gDU',
+  },
+  {
+    id: 'korkeat-polvet',
+    name: 'Korkeat polvet (High knees)',
+    muscle_groups: ['cardio', 'quads', 'glutes'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Juokse paikallaan nostamalla polvet mahdollisimman korkealle. Pidä vauhti tasaisena ja kädet liikkeessä.',
+    videoUrl: 'https://www.youtube.com/watch?v=oDdkytliOqQ',
+  },
+  {
+    id: 'lankku',
+    name: 'Lankku (Plank)',
+    muscle_groups: ['abs'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Aloita käsillä ja varpailla, kyynärpäät suorat. Pidä vartalo suorana linjana pään ja jalkojen välillä. Pidä vatsalihaksia kireinä.',
+    videoUrl: 'https://www.youtube.com/watch?v=pSHjTRCQxIw',
+  },
+  {
+    id: 'sivulankku',
+    name: 'Sivulankku (Side plank)',
+    muscle_groups: ['abs', 'obliques'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Makaat kyljelläsi, nojaa kyynärpäähän. Nosta lantio ylös niin että vartalo on suorassa linjassa. Pidä vatsalihaksia kireinä.',
+    videoUrl: 'https://www.youtube.com/watch?v=K2VljzCC16g',
+  },
+  {
+    id: 'hyppykyykky',
+    name: 'Hyppykyykky (Jump squat)',
+    muscle_groups: ['quads', 'glutes', 'cardio'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Kyykisty alas normaalisti, sitten räjähdysmäisesti hyppää ylös. Laskeudut pehmeästi takaisin kyykkyyn ja toista.',
+    videoUrl: 'https://www.youtube.com/watch?v=CVaEhXayLm8',
+  },
+  {
+    id: 'rintapunnerrus',
+    name: 'Rintapunnerrus (Push-ups)',
+    muscle_groups: ['chest', 'triceps', 'shoulders'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Aloita käsillä ja varpailla, kädet hartioiden alla. Laske rintaa kohti koukistamalla kyynärpäitä. Työnnä takaisin ylös.',
+    videoUrl: 'https://www.youtube.com/watch?v=IODxDxX7oi4',
+  },
+  {
+    id: 'istumaannousu',
+    name: 'Istumaannousu (Sit-up)',
+    muscle_groups: ['abs'],
+    equipment: 'kehonpaino',
+    instructions:
+      'Makaa selällään, polvet koukussa. Nosta ylävartalon ylös kunnes olet istuva-asennossa. Laske hallitusti takaisin.',
+    videoUrl: 'https://www.youtube.com/watch?v=1fbU_MkV7NE',
   },
 
   // PAKARA (GLUTES)

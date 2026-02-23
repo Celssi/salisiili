@@ -276,6 +276,44 @@ export const updateExerciseStats = async (
   }
 };
 
+// Save weight for an exercise without incrementing totalSets (e.g. when replacing exercise)
+export const saveExerciseWeight = async (
+  userId: string,
+  exerciseId: string,
+  weight: number
+) => {
+  if (weight <= 0) return;
+
+  const statsRef = doc(
+    db,
+    COLLECTIONS.EXERCISE_STATS,
+    `${userId}_${exerciseId}`
+  );
+  const statsSnap = await getDoc(statsRef);
+
+  if (statsSnap.exists()) {
+    const currentStats = statsSnap.data() as UserExerciseStats;
+    await updateDoc(statsRef, {
+      maxWeight: Math.max(currentStats.maxWeight, weight),
+      lastWeight: weight,
+      lastWorkoutDate: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    await setDoc(statsRef, {
+      exerciseId,
+      userId,
+      maxWeight: weight,
+      lastWeight: weight,
+      totalSets: 0,
+      totalReps: 0,
+      lastWorkoutDate: serverTimestamp(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+};
+
 export const getUserExerciseStats = async (
   userId: string,
   exerciseId: string

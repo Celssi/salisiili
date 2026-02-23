@@ -236,16 +236,15 @@ export async function performWeeklyCheckIn(
       return { success: false, error: 'No active workout program found' };
     }
 
-    // Get recent workouts (last 7 days)
+    // Get recent workouts (last 7 days) and exercise stats for weight context
     const endDate = Timestamp.now();
     const startDate = Timestamp.fromDate(
       new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
     );
-    const recentWorkouts = await getUserWorkoutsByDateRange(
-      userId,
-      startDate,
-      endDate
-    );
+    const [recentWorkouts, userExerciseStats] = await Promise.all([
+      getUserWorkoutsByDateRange(userId, startDate, endDate),
+      getAllUserExerciseStats(userId),
+    ]);
 
     // Get AI recommendations via API
     const headers = await getAuthHeaders();
@@ -257,6 +256,7 @@ export async function performWeeklyCheckIn(
         currentProgram: activeProgram,
         recentWorkouts,
         userFeedback: checkInAnswers,
+        userExerciseStats,
       }),
     });
 

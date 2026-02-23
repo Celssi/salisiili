@@ -78,7 +78,7 @@ export default function AIFeatureShowcase() {
                 <VStack gap={3} align="start">
                   <HStack>
                     <Icon as={MessageCircle} color="green.500" />
-                    <Heading size="sm">Viikottainen tarkistus</Heading>
+                    <Heading size="sm">AI-tarkistus</Heading>
                   </HStack>
                   <Text fontSize="sm" color="gray.600">
                     AI kysyy viikoittain kuulumisia ja päivittää ohjelmaasi

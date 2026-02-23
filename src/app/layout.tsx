@@ -36,8 +36,8 @@ export const metadata: Metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
   themeColor: '#3182ce',
@@ -49,7 +49,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="fi">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <Provider>
           <AuthProvider>{children}</AuthProvider>

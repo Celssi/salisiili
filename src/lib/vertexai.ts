@@ -2,7 +2,7 @@ import { VertexAI } from '@google-cloud/vertexai';
 import { DEFAULT_EXERCISES } from '@/types';
 
 // Project configuration
-const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'celssi';
+const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'salisiili';
 const location = 'europe-north1'; // Vertex AI location
 
 // Initialize Vertex AI client with credentials
@@ -11,10 +11,6 @@ let slowModel: any;
 let fastModel: any;
 
 try {
-  console.log('Initializing Vertex AI client...');
-  console.log('Project:', project);
-  console.log('Location:', location);
-
   // In production, use Application Default Credentials (ADC)
   // In local development, use the service account key file
   const isProduction = process.env.NODE_ENV === 'production';
@@ -26,23 +22,16 @@ try {
 
   if (!isProduction && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     // Local development with key file
-    console.log('Using local service account key file');
     vertexAIConfig.googleAuthOptions = {
       keyFilename: './gcp-key.json',
     };
   } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     // Environment variable set
-    console.log(
-      'Using GOOGLE_APPLICATION_CREDENTIALS:',
-      process.env.GOOGLE_APPLICATION_CREDENTIALS
-    );
     vertexAIConfig.googleAuthOptions = {
       keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
     };
   } else {
-    // Production - use Application Default Credentials
-    console.log('Using Application Default Credentials (Production)');
-    // No explicit credentials needed - will use metadata service
+    // Production - use Application Default Credentials (metadata service)
   }
 
   vertexAI = new VertexAI(vertexAIConfig);
@@ -65,8 +54,6 @@ try {
       topP: 0.8,
     },
   });
-
-  console.log('Vertex AI client initialized successfully');
 } catch (initError) {
   console.error('Failed to initialize Vertex AI client:', initError);
 }
@@ -151,11 +138,6 @@ export async function generateWorkoutTemplate(
   userGoals: UserGoals,
   currentStats?: any
 ): Promise<AIResponse> {
-  console.log('generateWorkoutTemplate called with:', {
-    userGoals,
-    currentStats,
-  });
-
   if (!slowModel) {
     console.error('Vertex AI model not initialized');
     return { success: false, error: 'AI service not available' };
@@ -203,10 +185,7 @@ Palauta JSON:
 Painot kuntotason mukaan: aloittelija 5-15kg, keskitaso 10-25kg, edistynyt 15-40kg.
 Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
-    console.log('About to call Vertex AI with prompt length:', prompt.length);
-    console.log('Model config:', { project, location });
     const result = await slowModel.generateContent(prompt);
-    console.log('Vertex AI call completed');
     const response = await result.response;
     let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
@@ -290,7 +269,6 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
       if (repairedContent) {
         try {
           const workoutData = JSON.parse(repairedContent);
-          console.log('Successfully repaired and parsed JSON response');
 
           // Still validate the repaired response
           if (!workoutData.programName) {

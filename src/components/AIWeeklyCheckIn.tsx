@@ -105,10 +105,7 @@ export default function AIWeeklyCheckIn({
   }, [user]);
 
   const checkForWeeklyCheckIn = async () => {
-    if (!user || !user.email) {
-      console.log('No user or email available');
-      return;
-    }
+    if (!user || !user.email) return;
 
     setIsLoading(true);
     try {

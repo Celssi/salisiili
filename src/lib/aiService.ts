@@ -1,4 +1,5 @@
 import { UserGoals } from './vertexai';
+import { getAuthHeaders } from './apiAuthClient';
 import {
   createWorkoutProgram,
   updateWorkoutProgram,
@@ -41,11 +42,10 @@ export async function createAIWorkoutProgram(
     const userStats = await getAllUserExerciseStats(userId);
 
     // Generate workout template using AI API
+    const headers = await getAuthHeaders();
     const response = await fetch('/api/ai/generate-program', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         userGoals,
         currentStats: userStats,
@@ -121,8 +121,6 @@ export async function checkWeeklyAICheckIn(
   userId: string
 ): Promise<AICheckInData> {
   try {
-    console.log('Starting weekly AI check-in for userId:', userId);
-
     // Get user profile to check last check-in date
     const userProfile = await getUser(userId);
 
@@ -148,13 +146,6 @@ export async function checkWeeklyAICheckIn(
       endDate
     );
 
-    console.log(
-      'Found',
-      allWorkouts.length,
-      'total workouts,',
-      recentWorkouts.length,
-      'recent workouts'
-    );
     const lastWorkout = recentWorkouts[0];
 
     let inactivityDays = 0;
@@ -257,11 +248,10 @@ export async function performWeeklyCheckIn(
     );
 
     // Get AI recommendations via API
+    const headers = await getAuthHeaders();
     const response = await fetch('/api/ai/weekly-checkin', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         userGoals,
         currentProgram: activeProgram,
@@ -418,11 +408,10 @@ export async function handleInactivityCheck(
 
     if (daysSinceLastWorkout >= 7) {
       // Get AI recommendations for inactivity via API
+      const headers = await getAuthHeaders();
       const response = await fetch('/api/ai/inactivity-check', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           userProgram: activeProgram,
           lastWorkoutDate: lastWorkout.date.toDate().toISOString(),

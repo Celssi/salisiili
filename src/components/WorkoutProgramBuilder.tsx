@@ -35,10 +35,6 @@ export default function WorkoutProgramBuilder({
   weeklyFrequency,
   onProgramChange,
 }: WorkoutProgramBuilderProps) {
-  console.log(
-    'WorkoutProgramBuilder rendered with frequency:',
-    weeklyFrequency
-  );
   const { user } = useAuth();
   const [programs, setPrograms] = useState<WorkoutProgram[]>([]);
   const [, setActiveProgram] = useState<WorkoutProgram | null>(null);

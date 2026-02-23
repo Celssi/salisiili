@@ -29,18 +29,15 @@ export const COLLECTIONS = {
 
 // User operations
 export const createUser = async (userData: Omit<User, 'id' | 'createdAt'>) => {
-  console.log('createUser called with:', userData);
   const userRef = doc(db, COLLECTIONS.USERS, userData.email);
 
   // Check if user already exists to avoid overwriting
   const existingUser = await getDoc(userRef);
 
   if (existingUser.exists()) {
-    console.log('User already exists, not overwriting:', existingUser.data());
     return userRef.id;
   }
 
-  console.log('Creating new user document');
   await setDoc(
     userRef,
     {
@@ -71,12 +68,10 @@ export const updateUserProfile = async (
     Pick<User, 'weeklyGymFrequency' | 'defaultSets' | 'defaultReps'>
   >
 ) => {
-  console.log('updateUserProfile called with:', userEmail, updates);
   const userRef = doc(db, COLLECTIONS.USERS, userEmail);
   try {
     // Use setDoc with merge to ensure the document exists and gets updated
     await setDoc(userRef, updates, { merge: true });
-    console.log('updateUserProfile successful');
   } catch (error) {
     console.error('updateUserProfile error:', error);
     throw error;
@@ -98,12 +93,10 @@ export const updateUserAIData = async (
     >
   >
 ) => {
-  console.log('updateUserAIData called with:', userEmail, updates);
   const userRef = doc(db, COLLECTIONS.USERS, userEmail);
   try {
     // Use setDoc with merge to ensure the document exists and gets updated
     await setDoc(userRef, updates, { merge: true });
-    console.log('updateUserAIData successful');
   } catch (error) {
     console.error('updateUserAIData error:', error);
     throw error;
@@ -127,16 +120,11 @@ export const updateWorkout = async (
   workoutId: string,
   updates: Partial<Omit<Workout, 'id' | 'createdAt' | 'userId'>>
 ) => {
-  console.log('Updating workout with ID:', workoutId);
-  console.log('Updates:', updates);
-
   const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
   await updateDoc(workoutRef, {
     ...updates,
     updatedAt: serverTimestamp(),
   });
-
-  console.log('Workout update completed successfully');
 };
 
 export const deleteWorkout = async (workoutId: string) => {
@@ -221,7 +209,6 @@ export const getUserOngoingWorkout = async (
   userId: string
 ): Promise<Workout | null> => {
   try {
-    console.log('Searching for ongoing workout for userId:', userId);
     const q = query(
       collection(db, COLLECTIONS.WORKOUTS),
       where('userId', '==', userId),
@@ -231,7 +218,6 @@ export const getUserOngoingWorkout = async (
     );
 
     const querySnapshot = await getDocs(q);
-    console.log('Query snapshot size:', querySnapshot.size);
 
     if (querySnapshot.empty) {
       return null;
@@ -239,7 +225,6 @@ export const getUserOngoingWorkout = async (
 
     const doc = querySnapshot.docs[0];
     const data = doc.data();
-    console.log('Found ongoing workout data:', data);
 
     return {
       id: doc.id,

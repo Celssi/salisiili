@@ -35,7 +35,7 @@ export default function LoginPage() {
       const errorMessage =
         error.message || 'Kirjautuminen epäonnistui. Yritä uudelleen.';
       setError(errorMessage);
-      notificationService.loginError(errorMessage);
+      // Error shown in Alert - no toast to avoid duplicate
     } finally {
       setIsLoading(false);
     }

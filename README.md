@@ -45,7 +45,9 @@ npm install
    - Deploy Firestore security rules: `firebase deploy --only firestore:rules`
 
 4. Update allowed email addresses:
-   - Modify the `ALLOWED_EMAILS` array in `src/lib/firebase.ts`
+   - Set `NEXT_PUBLIC_ALLOWED_EMAILS` in `.env` (comma-separated emails)
+   - Run `npm run sync-firestore-rules` to update Firestore rules
+   - Deploy rules: `firebase deploy --only firestore:rules`
 
 5. Run the development server:
 
@@ -71,11 +73,14 @@ firebase login
 firebase init firestore
 ```
 
-3. Deploy the security rules:
+3. Sync allowed emails from .env and deploy the security rules:
 
 ```bash
+npm run sync-firestore-rules
 firebase deploy --only firestore:rules
 ```
+
+**Note:** When adding new users, update `NEXT_PUBLIC_ALLOWED_EMAILS` in `.env`, run `sync-firestore-rules`, then deploy.
 
 The security rules are configured to:
 

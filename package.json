@@ -9,7 +9,8 @@
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "update-cache": "node scripts/update-cache-version.js salisiili"
+    "update-cache": "node scripts/update-cache-version.js salisiili",
+    "sync-firestore-rules": "node scripts/sync-firestore-rules.js"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.30.0",
@@ -18,6 +19,7 @@
     "@google-cloud/vertexai": "^1.10.0",
     "date-fns": "^4.1.0",
     "firebase": "^12.6.0",
+    "firebase-admin": "^13.6.1",
     "lucide-react": "^0.556.0",
     "next": "16.0.8",
     "next-themes": "^0.4.6",

@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AIWeeklyCheckIn from './AIWeeklyCheckIn';
+import { getAuthHeaders } from '@/lib/apiAuthClient';
 import {
   createWorkout,
   updateWorkout,
@@ -213,19 +214,6 @@ export default function WorkoutView({
     onClose: onFinishPromptClose,
   } = useDisclosure();
 
-  // Debug: Log modal state changes
-  useEffect(() => {
-    console.log('Continue modal state changed:', isContinueOpen);
-  }, [isContinueOpen]);
-
-  // Debug: Log currentWorkout changes
-  useEffect(() => {
-    console.log('Current workout state changed:', currentWorkout?.id || 'null');
-    if (currentWorkout) {
-      console.log('Current workout details:', currentWorkout);
-    }
-  }, [currentWorkout]);
-
   useEffect(() => {
     const loadUserProfile = async () => {
       if (user?.email) {
@@ -242,10 +230,7 @@ export default function WorkoutView({
             setActiveProgram(program);
           }
           if (ongoing) {
-            console.log('Found ongoing workout:', ongoing);
             setOngoingWorkout(ongoing);
-            // Don't auto-open modal since we show it prominently on the page now
-            console.log('Ongoing workout will be shown prominently on page');
           }
         } catch (error) {
           console.error(
@@ -257,7 +242,7 @@ export default function WorkoutView({
       }
     };
     loadUserProfile();
-  }, [user, onContinueOpen]);
+  }, [user]);
 
   // Load weekly workout stats and determine suggested next workout
   useEffect(() => {
@@ -410,15 +395,10 @@ export default function WorkoutView({
 
     // Safeguard: Don't start a new workout if one is already active
     if (currentWorkout) {
-      console.log(
-        'WARNING: Attempted to start new workout while one is active:',
-        currentWorkout.id
-      );
       notificationService.workoutAlreadyActive();
       return;
     }
 
-    console.log('Starting new workout...');
     const workout: Omit<Workout, 'id'> = {
       userId: user.email,
       date: Timestamp.now(),
@@ -430,7 +410,6 @@ export default function WorkoutView({
 
     try {
       const workoutId = await createWorkout(workout);
-      console.log('New workout created with ID:', workoutId);
       setCurrentWorkout({ ...workout, id: workoutId });
       notificationService.workoutStarted();
     } catch (error) {
@@ -447,15 +426,9 @@ export default function WorkoutView({
 
     // Safeguard: Don't start a new workout if one is already active
     if (currentWorkout) {
-      console.log(
-        'WARNING: Attempted to start template workout while one is active:',
-        currentWorkout.id
-      );
       notificationService.workoutAlreadyActive();
       return;
     }
-
-    console.log('Starting workout from template:', template.name);
 
     // Use template.id if available, otherwise generate a consistent ID based on index
     const templateId = template.id || `template-${templateIndex}`;
@@ -472,7 +445,6 @@ export default function WorkoutView({
 
     try {
       const workoutId = await createWorkout(workout);
-      console.log('Template workout created with ID:', workoutId);
       const newWorkout = { ...workout, id: workoutId };
       setCurrentWorkout(newWorkout);
 
@@ -726,9 +698,6 @@ export default function WorkoutView({
   const finishWorkout = async () => {
     if (!currentWorkout) return;
 
-    console.log('Finishing workout with ID:', currentWorkout.id);
-    console.log('Current workout object:', currentWorkout);
-
     try {
       await updateWorkout(currentWorkout.id, {
         completed: true,
@@ -737,11 +706,8 @@ export default function WorkoutView({
         ), // minutes
       });
 
-      console.log('Workout successfully marked as completed');
-
       // Update template weights based on workout performance
       if (activeProgram && currentWorkout.exercises.length > 0) {
-        console.log('Updating template weights based on workout performance');
         try {
           const updatedTemplates = [...activeProgram.templates];
           let templatesUpdated = false;
@@ -768,9 +734,6 @@ export default function WorkoutView({
                     template.exercises[templateExerciseIndex].targetWeight =
                       optimalWeight;
                     templatesUpdated = true;
-                    console.log(
-                      `Updated ${workoutExercise.exercise.name} weight from ${currentTemplateWeight}kg to ${optimalWeight}kg`
-                    );
                   }
                 }
               }
@@ -787,8 +750,6 @@ export default function WorkoutView({
             setActiveProgram(prev =>
               prev ? { ...prev, templates: updatedTemplates } : null
             );
-
-            console.log('Template weights updated successfully');
           }
         } catch (templateError) {
           console.error('Error updating template weights:', templateError);
@@ -871,7 +832,6 @@ export default function WorkoutView({
   };
 
   const continueOngoingWorkout = () => {
-    console.log('Continue ongoing workout called with:', ongoingWorkout);
     if (ongoingWorkout) {
       setCurrentWorkout(ongoingWorkout);
       setOngoingWorkout(null);
@@ -936,11 +896,10 @@ export default function WorkoutView({
     }));
 
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch('/api/ai/suggest-exercises', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           exerciseToReplace: replaceExerciseDialogRoot.exercise,
           userProfile,

@@ -100,7 +100,13 @@ export default function StatsView() {
   // const cardBg = useColorModeValue('white', 'gray.800');
 
   useEffect(() => {
-    loadStats();
+    let unsubscribe: (() => void) | undefined;
+    loadStats().then(unsub => {
+      if (typeof unsub === 'function') unsubscribe = unsub;
+    });
+    return () => {
+      unsubscribe?.();
+    };
   }, [user, timePeriod, selectedYear]);
 
   useEffect(() => {
@@ -109,7 +115,7 @@ export default function StatsView() {
     }
   }, [selectedExercise, user]);
 
-  const loadStats = async () => {
+  const loadStats = async (): Promise<(() => void) | void> => {
     if (!user?.email) return;
 
     try {

@@ -44,13 +44,11 @@ export default function ProfileView() {
     const loadUserProfile = async () => {
       if (user?.email) {
         const profile = await getUser(user.email);
-        console.log('Loaded profile:', profile);
         if (profile) {
           setUserProfile(profile);
           setWeeklyFrequency(profile.weeklyGymFrequency || 3);
           setDefaultSets(profile.defaultSets || 3);
           setDefaultReps(profile.defaultReps || 10);
-          console.log('Set frequency to:', profile.weeklyGymFrequency || 3);
         }
       }
     };
@@ -60,7 +58,6 @@ export default function ProfileView() {
   const handleSave = async () => {
     if (!user?.email) return;
 
-    console.log('Saving profile with frequency:', weeklyFrequency);
     setLoading(true);
     try {
       await updateUserProfile(user.email, {

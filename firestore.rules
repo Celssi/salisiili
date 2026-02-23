@@ -30,9 +30,8 @@ service cloud.firestore {
     
     // Exercise stats collection - users can only access their own stats
     match /exercise_stats/{statsId} {
-      // Allow reading and listing stats for authenticated allowed users
-      // The userId filtering is handled by the query itself
-      allow read, list: if isAuthenticated() && isAllowedUser();
+      // Allow reading and listing stats only for own data
+      allow read, list: if isAuthenticated() && isAllowedUser() && resource.data.userId == request.auth.token.email;
       
       // Allow writing existing stats - ensure user owns the data
       allow write: if isAuthenticated() && isAllowedUser() && 

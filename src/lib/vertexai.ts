@@ -1,0 +1,629 @@
+import { VertexAI } from '@google-cloud/vertexai';
+import { DEFAULT_EXERCISES } from '@/types';
+
+// Project configuration
+const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'celssi';
+const location = 'europe-north1'; // Vertex AI location
+
+// Initialize Vertex AI client with credentials
+let vertexAI: VertexAI;
+let slowModel: any;
+let fastModel: any;
+
+try {
+  console.log('Initializing Vertex AI client...');
+  console.log('Project:', project);
+  console.log('Location:', location);
+
+  // In production, use Application Default Credentials (ADC)
+  // In local development, use the service account key file
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  let vertexAIConfig: any = {
+    project: project,
+    location: location,
+  };
+
+  if (!isProduction && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    // Local development with key file
+    console.log('Using local service account key file');
+    vertexAIConfig.googleAuthOptions = {
+      keyFilename: './gcp-key.json',
+    };
+  } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    // Environment variable set
+    console.log(
+      'Using GOOGLE_APPLICATION_CREDENTIALS:',
+      process.env.GOOGLE_APPLICATION_CREDENTIALS
+    );
+    vertexAIConfig.googleAuthOptions = {
+      keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
+    };
+  } else {
+    // Production - use Application Default Credentials
+    console.log('Using Application Default Credentials (Production)');
+    // No explicit credentials needed - will use metadata service
+  }
+
+  vertexAI = new VertexAI(vertexAIConfig);
+
+  // Initialize the generative model
+  fastModel = vertexAI.getGenerativeModel({
+    model: 'gemini-2.5-flash-lite',
+    generationConfig: {
+      maxOutputTokens: 8192,
+      temperature: 0.2,
+      topP: 0.8,
+    },
+  });
+
+  slowModel = vertexAI.getGenerativeModel({
+    model: 'gemini-2.5-flash-lite',
+    generationConfig: {
+      maxOutputTokens: 8192,
+      temperature: 0.2,
+      topP: 0.8,
+    },
+  });
+
+  console.log('Vertex AI client initialized successfully');
+} catch (initError) {
+  console.error('Failed to initialize Vertex AI client:', initError);
+}
+
+export interface UserGoals {
+  fitnessLevel: 'beginner' | 'intermediate' | 'advanced';
+  primaryGoals: ('strength' | 'muscle_gain' | 'endurance' | 'weight_loss')[];
+  availableDays: number; // Days per week
+  sessionDuration: number; // Minutes per session
+  equipmentAccess: (
+    | 'dumbbells'
+    | 'barbells'
+    | 'machines'
+    | 'bodyweight'
+    | 'cables'
+  )[];
+  injuries?: string[];
+  preferredMuscleGroups?: string[];
+  currentWeight?: number;
+  targetWeight?: number;
+}
+
+export interface AIResponse {
+  success: boolean;
+  data?: any;
+  error?: string;
+}
+
+// Helper function to attempt JSON repair for truncated responses
+function attemptJSONRepair(content: string): string | null {
+  try {
+    // If it's already valid JSON, return as is
+    JSON.parse(content);
+    return content;
+  } catch {
+    // Try to fix common truncation issues
+    let repaired = content.trim();
+
+    // If missing closing quote for description, try to close it
+    if (
+      repaired.includes('"description": "') &&
+      !repaired.includes('",\n  "weeklyFrequency"')
+    ) {
+      const descStart =
+        repaired.indexOf('"description": "') + '"description": "'.length;
+      const afterDesc = repaired.substring(descStart);
+      const nextField = afterDesc.indexOf('\n  "');
+
+      if (nextField === -1) {
+        // Description was cut off, add closing quote and remaining structure
+        repaired =
+          repaired.substring(0, descStart) +
+          'Kattava treeniohjelma tavoitteidesi mukaan.",\n  "weeklyFrequency": ' +
+          (repaired.includes('availableDays": 2') ? '2' : '3') +
+          ',\n  "templates": [],\n  "progressionPlan": "Progressio painoja nostamalla.",\n  "notes": "Muista lämmittely."\n}';
+      }
+    }
+
+    // Try to close unfinished JSON structure
+    if (!repaired.endsWith('}')) {
+      const openBraces = (repaired.match(/{/g) || []).length;
+      const closeBraces = (repaired.match(/}/g) || []).length;
+      const missingBraces = openBraces - closeBraces;
+
+      if (missingBraces > 0) {
+        repaired += '}'.repeat(missingBraces);
+      }
+    }
+
+    // Test if repaired version is valid
+    try {
+      JSON.parse(repaired);
+      return repaired;
+    } catch {
+      return null;
+    }
+  }
+}
+
+// Generate workout template based on user goals
+export async function generateWorkoutTemplate(
+  userGoals: UserGoals,
+  currentStats?: any
+): Promise<AIResponse> {
+  console.log('generateWorkoutTemplate called with:', {
+    userGoals,
+    currentStats,
+  });
+
+  if (!slowModel) {
+    console.error('Vertex AI model not initialized');
+    return { success: false, error: 'AI service not available' };
+  }
+
+  try {
+    const prompt = `Luo treeniohjelma seuraavien tietojen perusteella:
+
+Käyttäjä:
+- Taso: ${userGoals.fitnessLevel}
+- Tavoitteet: ${userGoals.primaryGoals.join(', ')}
+- Päivää/viikko: ${userGoals.availableDays}
+- Kesto: ${userGoals.sessionDuration}min
+- Laitteet: ${userGoals.equipmentAccess.join(', ')}
+${userGoals.injuries?.length ? `- Vammat: ${userGoals.injuries.join(', ')}` : ''}
+${userGoals.currentWeight ? `- Paino: ${userGoals.currentWeight}kg` : ''}
+${userGoals.targetWeight ? `- Tavoite: ${userGoals.targetWeight}kg` : ''}
+
+Käytä VAIN näitä exerciseId:tä:
+${JSON.stringify(availableExercises, null, 2)}
+
+Palauta JSON:
+{
+  "programName": "string",
+  "description": "string (lyhyt, 1-2 lausetta)",
+  "weeklyFrequency": number,
+  "templates": [
+    {
+      "name": "string",
+      "exercises": [
+        {
+          "exerciseId": "string (vain listasta)",
+          "targetSets": number,
+          "targetReps": number,
+          "targetWeight": number
+        }
+      ],
+      "restTime": number
+    }
+  ],
+  "progressionPlan": "string (lyhyt)",
+  "notes": "string (lyhyt)"
+}
+
+Painot kuntotason mukaan: aloittelija 5-15kg, keskitaso 10-25kg, edistynyt 15-40kg.
+Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
+
+    console.log('About to call Vertex AI with prompt length:', prompt.length);
+    console.log('Model config:', { project, location });
+    const result = await slowModel.generateContent(prompt);
+    console.log('Vertex AI call completed');
+    const response = await result.response;
+    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (!content) {
+      return { success: false, error: 'No content received from AI' };
+    }
+
+    // Clean up the response by removing markdown code blocks
+    content = content
+      .replace(/```json\s*/g, '')
+      .replace(/```\s*$/g, '')
+      .trim();
+
+    // Validate that we have a complete JSON response
+    if (!content.startsWith('{') || !content.endsWith('}')) {
+      console.error('Incomplete JSON response detected');
+      console.error('Response starts with:', content.substring(0, 50));
+      console.error(
+        'Response ends with:',
+        content.substring(content.length - 50)
+      );
+      return {
+        success: false,
+        error: 'Incomplete response from AI. Please try again.',
+      };
+    }
+
+    // Check for basic JSON structure validity before parsing
+    const openBraces = (content.match(/{/g) || []).length;
+    const closeBraces = (content.match(/}/g) || []).length;
+    const openBrackets = (content.match(/\[/g) || []).length;
+    const closeBrackets = (content.match(/]/g) || []).length;
+
+    if (openBraces !== closeBraces || openBrackets !== closeBrackets) {
+      console.error('Malformed JSON structure detected');
+      console.error('Open braces:', openBraces, 'Close braces:', closeBraces);
+      console.error(
+        'Open brackets:',
+        openBrackets,
+        'Close brackets:',
+        closeBrackets
+      );
+      return {
+        success: false,
+        error: 'Malformed response from AI. Please try again.',
+      };
+    }
+
+    try {
+      const workoutData = JSON.parse(content);
+
+      // Validate that the response has the expected structure
+      if (
+        !workoutData.programName ||
+        !workoutData.templates ||
+        !Array.isArray(workoutData.templates)
+      ) {
+        console.error('Response missing required fields');
+        console.error('Has programName:', !!workoutData.programName);
+        console.error('Has templates:', !!workoutData.templates);
+        console.error(
+          'Templates is array:',
+          Array.isArray(workoutData.templates)
+        );
+        return {
+          success: false,
+          error: 'Invalid response structure from AI. Please try again.',
+        };
+      }
+
+      return { success: true, data: workoutData };
+    } catch (parseError) {
+      console.error(
+        'Failed to parse AI response, attempting repair:',
+        parseError
+      );
+
+      // Attempt to repair the JSON
+      const repairedContent = attemptJSONRepair(content);
+
+      if (repairedContent) {
+        try {
+          const workoutData = JSON.parse(repairedContent);
+          console.log('Successfully repaired and parsed JSON response');
+
+          // Still validate the repaired response
+          if (!workoutData.programName) {
+            return {
+              success: false,
+              error:
+                'Could not repair incomplete AI response. Please try again.',
+            };
+          }
+
+          return { success: true, data: workoutData };
+        } catch (repairParseError) {
+          console.error('Failed to parse repaired JSON:', repairParseError);
+        }
+      }
+
+      console.error('Raw response length:', content.length);
+      console.error('Raw response preview:', content.substring(0, 200) + '...');
+      console.error(
+        'Raw response ending:',
+        content.substring(content.length - 100)
+      );
+      return {
+        success: false,
+        error: 'Failed to parse AI response. Please try again.',
+      };
+    }
+  } catch (error) {
+    console.error('Vertex AI error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
+
+// Weekly check-in with AI for program updates
+export async function weeklyCheckIn(
+  _userGoals: any,
+  currentProgram: any,
+  recentWorkouts: any[],
+  userFeedback: {
+    difficultyRating: number; // 1-10
+    enjoymentRating: number; // 1-10
+    energyLevel: number; // 1-10
+    progressSatisfaction: number; // 1-10
+    challenges?: string;
+    achievements?: string;
+    goalsChanged?: boolean;
+    newGoals?: string;
+  }
+): Promise<AIResponse> {
+  try {
+    const prompt = `
+Olet personal trainer, joka pitää viikoittaisen tarkistuksen asiakkaansa kanssa. Anna ohjelmamuutossuosituksia heidän palautteensa ja viimeaikaisen treenisuorituksen perusteella.
+
+Nykyinen ohjelma:
+${JSON.stringify(currentProgram, null, 2)}
+
+Viimeaikaiset treenit (viimeiset 7 päivää):
+${JSON.stringify(recentWorkouts, null, 2)}
+
+Käyttäjän palaute:
+- Vaikeusarvio: ${userFeedback.difficultyRating}/10
+- Nautinto: ${userFeedback.enjoymentRating}/10
+- Energiataso: ${userFeedback.energyLevel}/10
+- Edistymistyytyväisyys: ${userFeedback.progressSatisfaction}/10
+- Haasteet: ${userFeedback.challenges || 'Ei mainittua'}
+- Saavutukset: ${userFeedback.achievements || 'Ei mainittua'}
+- Tavoitteet muuttuneet: ${userFeedback.goalsChanged ? 'Kyllä' : 'Ei'}
+- Uudet tavoitteet: ${userFeedback.newGoals || 'Ei ole'}
+
+Please provide recommendations in this format:
+{
+  "shouldUpdateProgram": boolean,
+  "recommendations": {
+    "weightAdjustments": [
+      {
+        "exerciseId": "string",
+        "currentWeight": number,
+        "recommendedWeight": number,
+        "reason": "string"
+      }
+    ],
+    "exerciseChanges": [
+      {
+        "action": "add" | "remove" | "replace",
+        "exerciseId": "string",
+        "newExerciseId": "string (for replace action, MUST be from available exercises list)",
+        "reason": "string"
+      }
+    ],
+    "setRepAdjustments": [
+      {
+        "exerciseId": "string",
+        "currentSets": number,
+        "recommendedSets": number,
+        "currentReps": number,
+        "recommendedReps": number,
+        "reason": "string"
+      }
+    ],
+    "motivationalMessage": "string",
+    "nextWeekFocus": "string"
+  },
+  "questions": [
+    {
+      "question": "string",
+      "type": "scale" | "text" | "boolean",
+      "options": ["string"] (for scale type)
+    }
+  ]
+}
+
+Available Exercises for reference (ONLY use IDs from this list):
+${JSON.stringify(availableExercises, null, 2)}
+
+Guidelines:
+- If difficulty is 8+, consider reducing weights or reps
+- If difficulty is <4, consider increasing intensity
+- If enjoyment is <6, suggest exercise variations
+- If energy is consistently low, suggest recovery adjustments
+- Consider workout consistency and completion rates
+- Provide specific, actionable recommendations
+- Be encouraging and supportive
+- IMPORTANT: Only suggest exercises that exist in the available exercises list above
+
+Return only valid JSON without any markdown formatting.
+`;
+
+    const result = await slowModel.generateContent(prompt);
+    const response = await result.response;
+    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (!content) {
+      return { success: false, error: 'No content received from AI' };
+    }
+
+    // Clean up the response by removing markdown code blocks
+    content = content
+      .replace(/```json\s*/g, '')
+      .replace(/```\s*$/g, '')
+      .trim();
+
+    try {
+      const recommendations = JSON.parse(content);
+      return { success: true, data: recommendations };
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', parseError);
+      console.error('Raw response:', content);
+      return { success: false, error: 'Failed to parse AI response' };
+    }
+  } catch (error) {
+    console.error('Vertex AI error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
+
+// Inactivity check and weight adjustment recommendations
+export async function checkInactivityAndRecommend(
+  userProgram: any,
+  lastWorkoutDate: Date,
+  daysSinceLastWorkout: number,
+  userProfile: any
+): Promise<AIResponse> {
+  try {
+    const prompt = `
+Olet kuntovalmentaja, joka tarkistaa asiakkaan tilannetta, joka ei ole treenannut ${daysSinceLastWorkout} päivään. 
+Heidän viimeinen treeni oli ${lastWorkoutDate.toLocaleDateString()}.
+
+Nykyinen ohjelma:
+${JSON.stringify(userProgram, null, 2)}
+
+Käyttäjäprofiili:
+${JSON.stringify(userProfile, null, 2)}
+
+Anna suositukset treeniin palaamista varten inaktiivisuusjakson perusteella:
+
+{
+  "message": "string (rohkaiseva viesti treeniin palaamisesta, suomeksi)",
+  "weightAdjustments": [
+    {
+      "exerciseId": "string",
+      "currentWeight": number,
+      "recommendedWeight": number,
+      "reductionPercentage": number,
+      "reason": "string (syy suomeksi)"
+    }
+  ],
+  "easeBackProgram": {
+    "firstWeekAdjustments": {
+      "reduceIntensity": number, // prosenttivähennys
+      "reduceSets": number, // vähennettävät sarjat
+      "extendRest": number // lisäleposekunnit
+    },
+    "returnToNormalWeeks": number
+  },
+  "motivationalTips": ["string (motivaatiovinkkejä suomeksi)"],
+  "shouldModifyProgram": boolean
+}
+
+Ohjeet:
+- 7-14 päivää: vähennä painoja 10-15%
+- 15-30 päivää: vähennä painoja 20-25%
+- 30+ päivää: vähennä painoja 30%+ ja harkitse sarjojen vähentämistä
+- Ole rohkaiseva ja tukeva
+- Anna asteittainen paluu-treenisuunnitelma
+- Keskity vammojen ehkäisyyn
+
+Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
+`;
+
+    const result = await slowModel.generateContent(prompt);
+    const response = await result.response;
+    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (!content) {
+      return { success: false, error: 'No content received from AI' };
+    }
+
+    // Clean up the response by removing markdown code blocks
+    content = content
+      .replace(/```json\s*/g, '')
+      .replace(/```\s*$/g, '')
+      .trim();
+
+    try {
+      const recommendations = JSON.parse(content);
+      return { success: true, data: recommendations };
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', parseError);
+      console.error('Raw response:', content);
+      return { success: false, error: 'Failed to parse AI response' };
+    }
+  } catch (error) {
+    console.error('Vertex AI error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
+
+// Suggest alternative exercises for a given exercise
+export async function suggestAlternativeExercises(
+  exerciseToReplace: any,
+  allExercises: any[],
+  userProfile?: any
+): Promise<AIResponse> {
+  if (!slowModel) {
+    console.error('Vertex AI model not initialized');
+    return { success: false, error: 'AI service not available' };
+  }
+
+  try {
+    const prompt = `
+Olet personal trainer. Asiakas haluaa korvata liikkeen "${exerciseToReplace.name}" toisella liikkeellä.
+
+Korvattava liike:
+${JSON.stringify(exerciseToReplace, null, 2)}
+
+Käytettävissä olevat liikkeet (valitse VAIN näistä):
+${JSON.stringify(allExercises, null, 2)}
+
+${userProfile ? `Käyttäjäprofiili:\n${JSON.stringify(userProfile, null, 2)}` : ''}
+
+Anna 3-5 parasta korvaavaa liikettä, jotka:
+1. Työstävät samoja lihaksia tai lähes samoja lihaksia
+2. Sopivat käyttäjän tasoon ja tavoitteisiin
+3. Käyttävät saatavilla olevia välineitä
+4. Ovat turvallisia ja sopivia
+
+Palauta JSON-muodossa:
+{
+  "suggestions": [
+    {
+      "exerciseId": "string (täsmälleen listasta)",
+      "name": "string",
+      "reason": "string (miksi tämä on hyvä korvike, suomeksi)",
+      "similarity": number (0-100, kuinka samankaltainen alkuperäisen kanssa),
+      "difficulty": "beginner" | "intermediate" | "advanced",
+      "muscleGroupMatch": number (0-100, kuinka hyvin lihakset osuvat yhteen)
+    }
+  ],
+  "originalExerciseAnalysis": {
+    "primaryMuscles": ["string"],
+    "secondaryMuscles": ["string"],
+    "equipment": "string",
+    "difficulty": "beginner" | "intermediate" | "advanced"
+  }
+}
+
+Järjestä ehdotukset paremmuusjärjestyksessä (paras ensin).
+Älä ehdota samaa liikettä kuin alkuperäinen.
+Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
+`;
+
+    const result = await fastModel.generateContent(prompt);
+    const response = await result.response;
+    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (!content) {
+      return { success: false, error: 'No content received from AI' };
+    }
+
+    // Clean up the response by removing markdown code blocks
+    content = content
+      .replace(/```json\s*/g, '')
+      .replace(/```\s*$/g, '')
+      .trim();
+
+    try {
+      const suggestions = JSON.parse(content);
+      return { success: true, data: suggestions };
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', parseError);
+      console.error('Raw response:', content);
+      return { success: false, error: 'Failed to parse AI response' };
+    }
+  } catch (error) {
+    console.error('Vertex AI error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
+
+// Helper function to get available exercises for AI context (Finnish names only)
+const availableExercises = DEFAULT_EXERCISES.map(exercise => ({
+  id: exercise.id,
+  name: exercise.name,
+}));

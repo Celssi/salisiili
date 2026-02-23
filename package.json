@@ -1,0 +1,36 @@
+{
+  "name": "salisiili",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "node scripts/update-cache-version.js salisiili && next build --turbopack",
+    "build:docker": "next build --turbopack",
+    "start": "next start",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "update-cache": "node scripts/update-cache-version.js salisiili"
+  },
+  "dependencies": {
+    "@chakra-ui/react": "^3.30.0",
+    "@chakra-ui/theme": "^3.4.6",
+    "@emotion/react": "^11.14.0",
+    "@google-cloud/vertexai": "^1.10.0",
+    "date-fns": "^4.1.0",
+    "firebase": "^12.6.0",
+    "lucide-react": "^0.556.0",
+    "next": "16.0.8",
+    "next-themes": "^0.4.6",
+    "react": "19.2.1",
+    "react-dom": "19.2.1",
+    "react-icons": "^5.5.0",
+    "react-use": "^17.6.0",
+    "typescript": "^5"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3.7.4"
+  }
+}

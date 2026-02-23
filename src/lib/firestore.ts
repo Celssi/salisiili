@@ -1,0 +1,491 @@
+import {
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  getDocs,
+  getDoc,
+  setDoc,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+  Timestamp,
+  serverTimestamp,
+  limit,
+} from 'firebase/firestore';
+import { db } from './firebase';
+import { User, Workout, UserExerciseStats, WorkoutProgram } from '@/types';
+
+// Collections
+export const COLLECTIONS = {
+  USERS: 'users',
+  WORKOUTS: 'workouts',
+  EXERCISE_STATS: 'exercise_stats',
+  EXERCISES: 'exercises',
+  WORKOUT_PROGRAMS: 'workout_programs',
+} as const;
+
+// User operations
+export const createUser = async (userData: Omit<User, 'id' | 'createdAt'>) => {
+  console.log('createUser called with:', userData);
+  const userRef = doc(db, COLLECTIONS.USERS, userData.email);
+
+  // Check if user already exists to avoid overwriting
+  const existingUser = await getDoc(userRef);
+
+  if (existingUser.exists()) {
+    console.log('User already exists, not overwriting:', existingUser.data());
+    return userRef.id;
+  }
+
+  console.log('Creating new user document');
+  await setDoc(
+    userRef,
+    {
+      ...userData,
+      weeklyGymFrequency: userData.weeklyGymFrequency || 3,
+      defaultSets: userData.defaultSets || 3,
+      defaultReps: userData.defaultReps || 10,
+      createdAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  return userRef.id;
+};
+
+export const getUser = async (email: string): Promise<User | null> => {
+  const userRef = doc(db, COLLECTIONS.USERS, email);
+  const userSnap = await getDoc(userRef);
+
+  if (userSnap.exists()) {
+    return { id: userSnap.id, ...userSnap.data() } as User;
+  }
+  return null;
+};
+
+export const updateUserProfile = async (
+  userEmail: string,
+  updates: Partial<
+    Pick<User, 'weeklyGymFrequency' | 'defaultSets' | 'defaultReps'>
+  >
+) => {
+  console.log('updateUserProfile called with:', userEmail, updates);
+  const userRef = doc(db, COLLECTIONS.USERS, userEmail);
+  try {
+    // Use setDoc with merge to ensure the document exists and gets updated
+    await setDoc(userRef, updates, { merge: true });
+    console.log('updateUserProfile successful');
+  } catch (error) {
+    console.error('updateUserProfile error:', error);
+    throw error;
+  }
+};
+
+export const updateUserAIData = async (
+  userEmail: string,
+  updates: Partial<
+    Pick<
+      User,
+      | 'lastAICheckIn'
+      | 'fitnessLevel'
+      | 'primaryGoals'
+      | 'equipmentAccess'
+      | 'injuries'
+      | 'currentWeight'
+      | 'targetWeight'
+    >
+  >
+) => {
+  console.log('updateUserAIData called with:', userEmail, updates);
+  const userRef = doc(db, COLLECTIONS.USERS, userEmail);
+  try {
+    // Use setDoc with merge to ensure the document exists and gets updated
+    await setDoc(userRef, updates, { merge: true });
+    console.log('updateUserAIData successful');
+  } catch (error) {
+    console.error('updateUserAIData error:', error);
+    throw error;
+  }
+};
+
+// Workout operations
+export const createWorkout = async (
+  workoutData: Omit<Workout, 'id' | 'createdAt' | 'updatedAt'>
+) => {
+  const workoutsRef = collection(db, COLLECTIONS.WORKOUTS);
+  const docRef = await addDoc(workoutsRef, {
+    ...workoutData,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return docRef.id;
+};
+
+export const updateWorkout = async (
+  workoutId: string,
+  updates: Partial<Omit<Workout, 'id' | 'createdAt' | 'userId'>>
+) => {
+  console.log('Updating workout with ID:', workoutId);
+  console.log('Updates:', updates);
+
+  const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
+  await updateDoc(workoutRef, {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  });
+
+  console.log('Workout update completed successfully');
+};
+
+export const deleteWorkout = async (workoutId: string) => {
+  const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
+  await deleteDoc(workoutRef);
+};
+
+export const getWorkout = async (
+  workoutId: string
+): Promise<Workout | null> => {
+  const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
+  const workoutSnap = await getDoc(workoutRef);
+
+  if (workoutSnap.exists()) {
+    return { id: workoutSnap.id, ...workoutSnap.data() } as Workout;
+  }
+  return null;
+};
+
+// Get workouts for a user
+export const getUserWorkouts = (
+  userId: string,
+  callback: (workouts: Workout[]) => void
+) => {
+  const q = query(
+    collection(db, COLLECTIONS.WORKOUTS),
+    where('userId', '==', userId),
+    orderBy('date', 'desc')
+  );
+
+  return onSnapshot(q, snapshot => {
+    const workouts: Workout[] = [];
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      const workout = {
+        id: doc.id,
+        ...data,
+        date: data.date || Timestamp.now(),
+        createdAt: data.createdAt || Timestamp.now(),
+        updatedAt: data.updatedAt || Timestamp.now(),
+      } as Workout;
+      workouts.push(workout);
+    });
+    callback(workouts);
+  });
+};
+
+// Get workouts for a specific date range
+export const getUserWorkoutsByDateRange = async (
+  userId: string,
+  startDate: Timestamp,
+  endDate: Timestamp
+): Promise<Workout[]> => {
+  const q = query(
+    collection(db, COLLECTIONS.WORKOUTS),
+    where('userId', '==', userId),
+    where('date', '>=', startDate),
+    where('date', '<=', endDate),
+    orderBy('date', 'desc')
+  );
+
+  const snapshot = await getDocs(q);
+  const workouts: Workout[] = [];
+
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    const workout = {
+      id: doc.id,
+      ...data,
+      date: data.date || Timestamp.now(),
+      createdAt: data.createdAt || Timestamp.now(),
+      updatedAt: data.updatedAt || Timestamp.now(),
+    } as Workout;
+    workouts.push(workout);
+  });
+
+  return workouts;
+};
+
+// Get ongoing (incomplete) workout for a user
+export const getUserOngoingWorkout = async (
+  userId: string
+): Promise<Workout | null> => {
+  try {
+    console.log('Searching for ongoing workout for userId:', userId);
+    const q = query(
+      collection(db, COLLECTIONS.WORKOUTS),
+      where('userId', '==', userId),
+      where('completed', '==', false),
+      orderBy('updatedAt', 'desc'),
+      limit(1)
+    );
+
+    const querySnapshot = await getDocs(q);
+    console.log('Query snapshot size:', querySnapshot.size);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const doc = querySnapshot.docs[0];
+    const data = doc.data();
+    console.log('Found ongoing workout data:', data);
+
+    return {
+      id: doc.id,
+      ...data,
+      date: data.date || Timestamp.now(),
+      createdAt: data.createdAt || Timestamp.now(),
+      updatedAt: data.updatedAt || Timestamp.now(),
+    } as Workout;
+  } catch (error) {
+    console.error('Error getting ongoing workout:', error);
+    return null;
+  }
+};
+
+// Exercise Stats operations
+export const updateExerciseStats = async (
+  userId: string,
+  exerciseId: string,
+  weight: number
+) => {
+  const statsRef = doc(
+    db,
+    COLLECTIONS.EXERCISE_STATS,
+    `${userId}_${exerciseId}`
+  );
+  const statsSnap = await getDoc(statsRef);
+
+  if (statsSnap.exists()) {
+    const currentStats = statsSnap.data() as UserExerciseStats;
+    await updateDoc(statsRef, {
+      maxWeight: Math.max(currentStats.maxWeight, weight),
+      lastWeight: weight,
+      totalSets: currentStats.totalSets + 1,
+      lastWorkoutDate: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    await setDoc(statsRef, {
+      exerciseId,
+      userId,
+      maxWeight: weight,
+      lastWeight: weight,
+      totalSets: 1,
+      totalReps: 1,
+      lastWorkoutDate: serverTimestamp(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+};
+
+export const getUserExerciseStats = async (
+  userId: string,
+  exerciseId: string
+): Promise<UserExerciseStats | null> => {
+  const statsRef = doc(
+    db,
+    COLLECTIONS.EXERCISE_STATS,
+    `${userId}_${exerciseId}`
+  );
+  const statsSnap = await getDoc(statsRef);
+
+  if (statsSnap.exists()) {
+    return statsSnap.data() as UserExerciseStats;
+  }
+  return null;
+};
+
+export const getAllUserExerciseStats = async (
+  userId: string
+): Promise<UserExerciseStats[]> => {
+  const q = query(
+    collection(db, COLLECTIONS.EXERCISE_STATS),
+    where('userId', '==', userId)
+  );
+
+  const snapshot = await getDocs(q);
+  const stats: UserExerciseStats[] = [];
+
+  snapshot.forEach(doc => {
+    stats.push(doc.data() as UserExerciseStats);
+  });
+
+  return stats;
+};
+
+// Get exercise progress history for stats
+export const getExerciseProgressHistory = async (
+  userId: string,
+  exerciseId: string,
+  limitCount: number = 20
+): Promise<{ date: Timestamp; maxWeight: number }[]> => {
+  const q = query(
+    collection(db, COLLECTIONS.WORKOUTS),
+    where('userId', '==', userId),
+    orderBy('date', 'desc'),
+    limit(limitCount)
+  );
+
+  const snapshot = await getDocs(q);
+  const progress: { date: Timestamp; maxWeight: number }[] = [];
+
+  snapshot.forEach(doc => {
+    const workout = doc.data() as Workout;
+    const exercise = workout.exercises.find(ex => ex.exerciseId === exerciseId);
+
+    if (exercise) {
+      const maxWeightInWorkout = Math.max(
+        ...exercise.sets.filter(set => set.completed).map(set => set.weight)
+      );
+
+      if (maxWeightInWorkout > 0) {
+        progress.push({
+          date: workout.date,
+          maxWeight: maxWeightInWorkout,
+        });
+      }
+    }
+  });
+
+  return progress.reverse(); // Return in chronological order
+};
+
+// Listen to a specific workout for real-time updates
+export const subscribeToWorkout = (
+  workoutId: string,
+  callback: (workout: Workout | null) => void
+) => {
+  const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
+  return onSnapshot(workoutRef, doc => {
+    if (doc.exists()) {
+      const data = doc.data();
+      const workout = {
+        id: doc.id,
+        ...data,
+        date: data.date || Timestamp.now(),
+        createdAt: data.createdAt || Timestamp.now(),
+        updatedAt: data.updatedAt || Timestamp.now(),
+      } as Workout;
+      callback(workout);
+    } else {
+      callback(null);
+    }
+  });
+};
+
+// Workout Program operations
+export const createWorkoutProgram = async (
+  programData: Omit<WorkoutProgram, 'id' | 'createdAt' | 'updatedAt'>
+) => {
+  const programsRef = collection(db, COLLECTIONS.WORKOUT_PROGRAMS);
+  const docRef = await addDoc(programsRef, {
+    ...programData,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return docRef.id;
+};
+
+export const updateWorkoutProgram = async (
+  programId: string,
+  updates: Partial<Omit<WorkoutProgram, 'id' | 'createdAt' | 'userId'>>
+) => {
+  const programRef = doc(db, COLLECTIONS.WORKOUT_PROGRAMS, programId);
+  await updateDoc(programRef, {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  });
+};
+
+export const deleteWorkoutProgram = async (programId: string) => {
+  const programRef = doc(db, COLLECTIONS.WORKOUT_PROGRAMS, programId);
+  await deleteDoc(programRef);
+};
+
+export const getUserWorkoutPrograms = async (
+  userId: string
+): Promise<WorkoutProgram[]> => {
+  const q = query(
+    collection(db, COLLECTIONS.WORKOUT_PROGRAMS),
+    where('userId', '==', userId),
+    orderBy('createdAt', 'desc')
+  );
+
+  const snapshot = await getDocs(q);
+  const programs: WorkoutProgram[] = [];
+
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    const program = {
+      id: doc.id,
+      ...data,
+      createdAt: data.createdAt || Timestamp.now(),
+      updatedAt: data.updatedAt || Timestamp.now(),
+    } as WorkoutProgram;
+    programs.push(program);
+  });
+
+  return programs;
+};
+
+export const getActiveWorkoutProgram = async (
+  userId: string
+): Promise<WorkoutProgram | null> => {
+  const q = query(
+    collection(db, COLLECTIONS.WORKOUT_PROGRAMS),
+    where('userId', '==', userId),
+    where('isActive', '==', true),
+    limit(1)
+  );
+
+  const snapshot = await getDocs(q);
+  if (snapshot.empty) return null;
+
+  const doc = snapshot.docs[0];
+  const data = doc.data();
+  return {
+    id: doc.id,
+    ...data,
+    createdAt: data.createdAt || Timestamp.now(),
+    updatedAt: data.updatedAt || Timestamp.now(),
+  } as WorkoutProgram;
+};
+
+export const setActiveWorkoutProgram = async (
+  userId: string,
+  programId: string
+) => {
+  // First, deactivate all existing programs
+  const userProgramsQuery = query(
+    collection(db, COLLECTIONS.WORKOUT_PROGRAMS),
+    where('userId', '==', userId),
+    where('isActive', '==', true)
+  );
+
+  const snapshot = await getDocs(userProgramsQuery);
+  const batch = snapshot.docs.map(doc =>
+    updateDoc(doc.ref, { isActive: false, updatedAt: serverTimestamp() })
+  );
+
+  await Promise.all(batch);
+
+  // Then activate the selected program
+  const programRef = doc(db, COLLECTIONS.WORKOUT_PROGRAMS, programId);
+  await updateDoc(programRef, {
+    isActive: true,
+    updatedAt: serverTimestamp(),
+  });
+};

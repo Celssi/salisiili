@@ -6,7 +6,7 @@ const project =
   process.env.VERTEX_AI_PROJECT_ID ||
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
   'celssi';
-const location = 'europe-west1'; // Vertex AI location
+const location = 'europe-north1'; // Vertex AI location
 
 // Initialize Vertex AI client with credentials
 let vertexAI: VertexAI;

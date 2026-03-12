@@ -6,7 +6,7 @@ const project =
   process.env.VERTEX_AI_PROJECT_ID ||
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
   'celssi';
-const location = 'europe-north1'; // Vertex AI location
+const location = 'europe-west1'; // Vertex AI location
 
 // Initialize Vertex AI client with credentials
 let vertexAI: VertexAI;
@@ -41,7 +41,7 @@ try {
 
   // Initialize the generative model
   fastModel = vertexAI.getGenerativeModel({
-    model: 'gemini-3.1-flash-lite',
+    model: 'gemini-2.5-flash-lite',
     generationConfig: {
       maxOutputTokens: 8192,
       temperature: 0.2,
@@ -50,7 +50,7 @@ try {
   });
 
   slowModel = vertexAI.getGenerativeModel({
-    model: 'gemini-3.1-flash',
+    model: 'gemini-2.5-flash',
     generationConfig: {
       maxOutputTokens: 8192,
       temperature: 0.2,

@@ -5,7 +5,11 @@ body {
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family:
+    var(--font-geist-sans),
+    system-ui,
+    -apple-system,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -23,6 +27,12 @@ a {
   html {
     color-scheme: dark;
   }
+}
+
+/* Tumman tilan sivutausta (Chakra bg.subtle) — ei täysmustaa */
+html.dark body {
+  background-color: #1e2329;
+  color-scheme: dark;
 }
 
 /* Mobile keyboard viewport handling */

@@ -27,6 +27,11 @@ import { useAuth } from '@/context/AuthContext';
 import { updateUserProfile, getUser } from '@/lib/firestore';
 import { User } from '@/types';
 import WorkoutProgramBuilder from './WorkoutProgramBuilder';
+import {
+  PageHeading,
+  PAGE_CONTAINER_PROPS,
+} from '@/components/ui/page-heading';
+import { UserRound } from 'lucide-react';
 
 export default function ProfileView() {
   const { user } = useAuth();
@@ -85,9 +90,9 @@ export default function ProfileView() {
   };
 
   return (
-    <Container maxW="4xl" py={8}>
+    <Container {...PAGE_CONTAINER_PROPS}>
       <VStack gap={8} align="stretch">
-        <Heading size="lg">Profiili</Heading>
+        <PageHeading icon={UserRound}>Profiili</PageHeading>
 
         <Card.Root>
           <Card.Header>

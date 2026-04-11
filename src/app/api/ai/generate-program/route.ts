@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { userGoals, currentStats } = body as {
       userGoals: UserGoals;
-      currentStats?: any;
+      currentStats?: unknown;
     };
 
     if (!userGoals) {

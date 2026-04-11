@@ -370,8 +370,12 @@ export const getExerciseProgressHistory = async (
     const exercise = workout.exercises.find(ex => ex.exerciseId === exerciseId);
 
     if (exercise) {
+      const completedSets = exercise.sets.filter(set => set.completed);
+      if (completedSets.length === 0) {
+        return;
+      }
       const maxWeightInWorkout = Math.max(
-        ...exercise.sets.filter(set => set.completed).map(set => set.weight)
+        ...completedSets.map(set => set.weight)
       );
 
       if (maxWeightInWorkout > 0) {

@@ -10,6 +10,7 @@ import {
   SimpleGrid,
 } from '@chakra-ui/react';
 import { Alert } from '@/components/ui/alert';
+import { BRAND_THEME_COLOR } from '@/lib/brand';
 import {
   Brain,
   Target,
@@ -28,7 +29,7 @@ export default function AIFeatureShowcase() {
     <Card.Root>
       <Card.Header>
         <HStack>
-          <Brain size={24} color="#3182CE" />
+          <Brain size={24} color={BRAND_THEME_COLOR} />
           <Heading size="md">AI-ominaisuudet</Heading>
         </HStack>
       </Card.Header>

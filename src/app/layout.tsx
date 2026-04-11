@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { Provider } from '@/components/ui/provider';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/context/AuthContext';
@@ -40,7 +41,7 @@ export const viewport = {
   userScalable: true,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
-  themeColor: '#3182ce',
+  themeColor: BRAND_THEME_COLOR,
 };
 
 export default function RootLayout({

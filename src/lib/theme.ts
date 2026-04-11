@@ -11,17 +11,18 @@ export const system = createSystem(defaultConfig, {
         bg: {
           canvas: { value: '#ffffff' },
         },
+        // Pääväri: teali (colorPalette="blue" säilyy, sävyt uudet)
         blue: {
-          50: { value: '#eff6ff' },
-          100: { value: '#dbeafe' },
-          200: { value: '#bfdbfe' },
-          300: { value: '#93c5fd' },
-          400: { value: '#60a5fa' },
-          500: { value: '#3b82f6' },
-          600: { value: '#2563eb' },
-          700: { value: '#1d4ed8' },
-          800: { value: '#1e40af' },
-          900: { value: '#1e3a8a' },
+          50: { value: '#f0fdfa' },
+          100: { value: '#ccfbf1' },
+          200: { value: '#99f6e4' },
+          300: { value: '#5eead4' },
+          400: { value: '#2dd4bf' },
+          500: { value: '#14b8a6' },
+          600: { value: '#0d9488' },
+          700: { value: '#0f766e' },
+          800: { value: '#115e59' },
+          900: { value: '#134e4a' },
         },
         green: {
           50: { value: '#f0fdf4' },
@@ -46,14 +47,58 @@ export const system = createSystem(defaultConfig, {
           700: { value: '#374151' },
           800: { value: '#1f2937' },
           900: { value: '#111827' },
+          950: { value: '#030712' },
         },
       },
     },
     semanticTokens: {
       colors: {
         bg: {
-          DEFAULT: { value: '#ffffff' },
-          subtle: { value: '#f7fafc' },
+          DEFAULT: {
+            value: {
+              base: '{colors.white}',
+              // Hiilenharmaa sivupinta (ei musta)
+              _dark: '#252a32',
+            },
+          },
+          subtle: {
+            value: {
+              base: '{colors.gray.50}',
+              _dark: '#1e2329',
+            },
+          },
+          panel: {
+            value: {
+              base: '{colors.white}',
+              _dark: '#2d343e',
+            },
+          },
+          muted: {
+            value: {
+              base: '{colors.gray.100}',
+              _dark: '#353c48',
+            },
+          },
+        },
+        fg: {
+          DEFAULT: {
+            value: {
+              base: '{colors.gray.900}',
+              _dark: '{colors.gray.50}',
+            },
+          },
+          muted: {
+            value: {
+              base: '{colors.gray.600}',
+              _dark: '{colors.gray.300}',
+            },
+          },
+          subtle: {
+            value: {
+              base: '{colors.gray.500}',
+              _dark: '{colors.gray.400}',
+            },
+          },
         },
       },
     },

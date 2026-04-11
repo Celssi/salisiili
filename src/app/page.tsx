@@ -2,7 +2,9 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { Box, Spinner, Center } from '@chakra-ui/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
 import { usePWA } from '@/hooks/usePWA';
@@ -26,9 +28,14 @@ function HomeContent() {
   const viewFromUrl = searchParams.get('view');
   const activeView: WorkoutView =
     viewFromUrl &&
-    ['current', 'calendar', 'stats', 'history', 'profile', 'exercises'].includes(
-      viewFromUrl
-    )
+    [
+      'current',
+      'calendar',
+      'stats',
+      'history',
+      'profile',
+      'exercises',
+    ].includes(viewFromUrl)
       ? (viewFromUrl as WorkoutView)
       : 'current';
 
@@ -52,14 +59,27 @@ function HomeContent() {
 
   // Check for ongoing workout
   useEffect(() => {
+    let cancelled = false;
+    const email = user?.email;
+
     const checkOngoingWorkout = async () => {
-      if (user?.email) {
-        const ongoing = await getUserOngoingWorkout(user.email);
+      if (!email) {
+        setHasOngoingWorkout(false);
+        return;
+      }
+      const ongoing = await getUserOngoingWorkout(email);
+      if (!cancelled) {
         setHasOngoingWorkout(!!ongoing);
       }
     };
     checkOngoingWorkout();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user?.email]);
+
+  const viewTransition = useMotionSafeTransition(motionTransition.view);
 
   // Function to update ongoing workout status from child components
   const updateOngoingWorkoutStatus = (hasOngoing: boolean) => {
@@ -106,7 +126,7 @@ function HomeContent() {
   };
 
   return (
-    <Box minH="100vh" bg="gray.50">
+    <Box minH="100vh" bg="bg.subtle">
       <AppHeader
         activeView={activeView}
         onViewChange={handleViewChange}
@@ -114,7 +134,18 @@ function HomeContent() {
         onInstall={installPWA}
         hasOngoingWorkout={hasOngoingWorkout}
       />
-      {renderView()}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeView}
+          initial={{ opacity: 0, x: 10 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -10 }}
+          transition={viewTransition}
+          style={{ minHeight: '60vh' }}
+        >
+          {renderView()}
+        </motion.div>
+      </AnimatePresence>
     </Box>
   );
 }

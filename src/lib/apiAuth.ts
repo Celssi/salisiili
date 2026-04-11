@@ -4,12 +4,16 @@ import { getApps, initializeApp, getApp, App } from 'firebase-admin/app';
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
 const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv.split(',').map((e) => e.trim()).filter(Boolean)
+  ? allowedEmailsEnv
+      .split(',')
+      .map(e => e.trim())
+      .filter(Boolean)
   : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
 
 function getAdminApp(): App {
   if (getApps().length === 0) {
-    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'salisiili';
+    const projectId =
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'salisiili';
     initializeApp({ projectId });
   }
   return getApp();
@@ -24,14 +28,20 @@ export interface AuthResult {
 
 export async function verifyApiAuth(
   request: NextRequest
-): Promise<{ success: true; user: AuthResult } | { success: false; response: NextResponse }> {
+): Promise<
+  | { success: true; user: AuthResult }
+  | { success: false; response: NextResponse }
+> {
   const authHeader = request.headers.get('Authorization');
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
 
   if (!token) {
     return {
       success: false,
-      response: NextResponse.json({ error: 'Unauthorized: Missing or invalid token' }, { status: 401 }),
+      response: NextResponse.json(
+        { error: 'Unauthorized: Missing or invalid token' },
+        { status: 401 }
+      ),
     };
   }
 
@@ -56,7 +66,10 @@ export async function verifyApiAuth(
   } catch {
     return {
       success: false,
-      response: NextResponse.json({ error: 'Unauthorized: Invalid token' }, { status: 401 }),
+      response: NextResponse.json(
+        { error: 'Unauthorized: Invalid token' },
+        { status: 401 }
+      ),
     };
   }
 }

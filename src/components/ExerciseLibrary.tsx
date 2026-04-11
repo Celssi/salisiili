@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import {
   Box,
   Container,
@@ -12,7 +13,6 @@ import {
   Input,
   useDisclosure,
   Button,
-  AspectRatio,
   Icon,
   Flex,
 } from '@chakra-ui/react';
@@ -37,6 +37,7 @@ import {
   Zap,
   Weight,
   Activity,
+  Library,
 } from 'lucide-react';
 import { DEFAULT_EXERCISES, Exercise, translateMuscleGroup } from '@/types';
 import { useAuth } from '@/context/AuthContext';
@@ -45,6 +46,11 @@ import {
   getExerciseProgressHistory,
 } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
+import { ExerciseVideoEmbed } from '@/components/ExerciseVideoEmbed';
+import {
+  PageHeading,
+  PAGE_CONTAINER_PROPS,
+} from '@/components/ui/page-heading';
 
 // Color palette for muscle group badges
 const getMuscleGroupColor = (muscleGroup: string): string => {
@@ -94,18 +100,6 @@ const capitalizeEquipment = (equipment: string | undefined): string => {
   return equipment.charAt(0).toUpperCase() + equipment.slice(1);
 };
 
-// Helper function to extract YouTube video ID from URL
-const getYouTubeVideoId = (url: string): string | null => {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
-  return match && match[2].length === 11 ? match[2] : null;
-};
-
-// Helper function to check if URL is a YouTube URL
-const isYouTubeUrl = (url: string): boolean => {
-  return url.includes('youtube.com') || url.includes('youtu.be');
-};
-
 interface ExerciseDetailModalProps {
   exercise: Exercise | null;
   isOpen: boolean;
@@ -125,6 +119,9 @@ function ExerciseDetailModal({
   const [exerciseProgress, setExerciseProgress] = useState<
     { date: Timestamp; maxWeight: number }[]
   >([]);
+  const bodyText = useColorModeValue('gray.700', 'gray.200');
+  const metaText = useColorModeValue('gray.600', 'gray.300');
+  const subtleText = useColorModeValue('gray.500', 'gray.400');
 
   useEffect(() => {
     if (
@@ -135,8 +132,10 @@ function ExerciseDetailModal({
       exercise.equipment !== 'ei välineitä'
     ) {
       let cancelled = false;
-      setExerciseStats(null);
-      setExerciseProgress([]);
+      queueMicrotask(() => {
+        setExerciseStats(null);
+        setExerciseProgress([]);
+      });
       Promise.all([
         getUserExerciseStats(user.email, exercise.id),
         getExerciseProgressHistory(user.email, exercise.id, 10),
@@ -156,8 +155,10 @@ function ExerciseDetailModal({
         cancelled = true;
       };
     } else if (!isOpen) {
-      setExerciseStats(null);
-      setExerciseProgress([]);
+      queueMicrotask(() => {
+        setExerciseStats(null);
+        setExerciseProgress([]);
+      });
     }
   }, [isOpen, exercise?.id, exercise?.equipment, user?.email]);
 
@@ -183,52 +184,10 @@ function ExerciseDetailModal({
         </DialogHeader>
         <DialogBody>
           <VStack gap={4} align="stretch">
-            {/* Video Player */}
-            <AspectRatio ratio={16 / 9}>
-              <Box bg="gray.100" borderRadius="md" position="relative">
-                {exercise.videoUrl ? (
-                  isYouTubeUrl(exercise.videoUrl) ? (
-                    // YouTube embed
-                    <iframe
-                      src={`https://www.youtube.com/embed/${getYouTubeVideoId(exercise.videoUrl)}`}
-                      title={exercise.name}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        borderRadius: '6px',
-                        border: 'none',
-                      }}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  ) : (
-                    // Direct video file
-                    <video
-                      src={exercise.videoUrl}
-                      controls
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        borderRadius: '6px',
-                      }}
-                    >
-                      Selaimesi ei tue videotoistoa.
-                    </video>
-                  )
-                ) : (
-                  <Flex
-                    align="center"
-                    justify="center"
-                    direction="column"
-                    color="gray.500"
-                    h="100%"
-                  >
-                    <Icon as={Play} boxSize={12} mb={2} />
-                    <Text>Video tulossa pian</Text>
-                  </Flex>
-                )}
-              </Box>
-            </AspectRatio>
+            <ExerciseVideoEmbed
+              videoUrl={exercise.videoUrl}
+              title={exercise.name}
+            />
 
             {/* Exercise Details */}
             <VStack gap={3} align="stretch">
@@ -269,7 +228,7 @@ function ExerciseDetailModal({
                   <Text fontWeight="semibold" mb={2}>
                     Ohjeet:
                   </Text>
-                  <Text color="gray.700">{exercise.instructions}</Text>
+                  <Text color={bodyText}>{exercise.instructions}</Text>
                 </Box>
               )}
 
@@ -282,16 +241,16 @@ function ExerciseDetailModal({
                     {exerciseStats ? (
                       <VStack gap={2} align="stretch">
                         <HStack gap={4}>
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color={metaText}>
                             Viimeisin paino: {exerciseStats.lastWeight} kg
                           </Text>
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color={metaText}>
                             Enimmäispaino: {exerciseStats.maxWeight} kg
                           </Text>
                         </HStack>
                         {exerciseProgress.length > 0 && (
                           <Box>
-                            <Text fontSize="xs" color="gray.500" mb={1}>
+                            <Text fontSize="xs" color={subtleText} mb={1}>
                               Viimeisimmät treenit:
                             </Text>
                             <VStack gap={1} align="stretch">
@@ -318,7 +277,7 @@ function ExerciseDetailModal({
                         )}
                       </VStack>
                     ) : (
-                      <Text fontSize="sm" color="gray.500">
+                      <Text fontSize="sm" color={subtleText}>
                         Ei painohistoriaa
                       </Text>
                     )}
@@ -341,8 +300,9 @@ interface ExerciseCardProps {
 }
 
 function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
-  const cardBg = useColorModeValue('white', 'gray.800');
+  const cardBg = useColorModeValue('white', 'bg.panel');
   const hoverBg = useColorModeValue('gray.50', 'gray.700');
+  const secondaryText = useColorModeValue('gray.500', 'gray.300');
 
   return (
     <Card.Root
@@ -368,7 +328,7 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
                 {exercise.equipment && (
                   <Text
                     fontSize="xs"
-                    color="gray.500"
+                    color={secondaryText}
                     display={{ base: 'none', md: 'block' }}
                   >
                     <Icon
@@ -406,7 +366,7 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
             {exercise.equipment && (
               <Text
                 fontSize="xs"
-                color="gray.500"
+                color={secondaryText}
                 mt={1}
                 display={{ base: 'block', md: 'none' }}
               >
@@ -426,6 +386,46 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
 }
 
 export default function ExerciseLibrary() {
+  const descColor = useColorModeValue('gray.600', 'gray.300');
+  const countColor = useColorModeValue('gray.600', 'gray.300');
+  const emptyColor = useColorModeValue('gray.500', 'gray.400');
+  const inputBg = useColorModeValue('white', 'gray.800');
+  const inputColor = useColorModeValue('gray.900', 'gray.100');
+  const inputBorder = useColorModeValue('gray.200', 'gray.600');
+  const placeholderColor = useColorModeValue('gray.500', 'gray.400');
+  const selectStyle = useColorModeValue<CSSProperties>(
+    {
+      padding: '8px 12px',
+      paddingRight: '48px',
+      border: '1px solid #e2e8f0',
+      borderRadius: '6px',
+      width: '100%',
+      fontSize: '14px',
+      backgroundColor: '#ffffff',
+      color: '#111827',
+      appearance: 'none',
+      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
+      backgroundPosition: 'right 12px center',
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: '16px',
+    },
+    {
+      padding: '8px 12px',
+      paddingRight: '48px',
+      border: '1px solid #4b5563',
+      borderRadius: '6px',
+      width: '100%',
+      fontSize: '14px',
+      backgroundColor: '#2d343e',
+      color: '#f3f4f6',
+      appearance: 'none',
+      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
+      backgroundPosition: 'right 12px center',
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: '16px',
+    }
+  );
+
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMuscleGroup, setSelectedMuscleGroup] = useState('');
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(
@@ -476,14 +476,14 @@ export default function ExerciseLibrary() {
   };
 
   return (
-    <Container maxW="container.xl" py={6}>
+    <Container {...PAGE_CONTAINER_PROPS}>
       <VStack gap={6} align="stretch">
         {/* Header */}
         <Box>
-          <Heading size="lg" mb={2}>
+          <PageHeading icon={Library} mb={2}>
             Liikekirjasto
-          </Heading>
-          <Text color="gray.600">
+          </PageHeading>
+          <Text color={descColor}>
             Selaa kaikkia liikkeitä ja katso suoritusohjeet
           </Text>
         </Box>
@@ -498,28 +498,18 @@ export default function ExerciseLibrary() {
               placeholder="Etsi liikettä nimellä, lihasryhmällä, välineellä tai ohjeista..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              bg="white"
-              _focus={{ bg: 'white' }}
+              bg={inputBg}
+              color={inputColor}
+              borderColor={inputBorder}
+              _focus={{ bg: inputBg, borderColor: 'blue.400' }}
+              _placeholder={{ color: placeholderColor }}
             />
           </InputGroup>
 
           <select
             value={selectedMuscleGroup}
             onChange={e => setSelectedMuscleGroup(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              paddingRight: '48px',
-              border: '1px solid #e2e8f0',
-              borderRadius: '6px',
-              width: '100%',
-              fontSize: '14px',
-              backgroundColor: 'white',
-              appearance: 'none',
-              backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
-              backgroundPosition: 'right 12px center',
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: '16px',
-            }}
+            style={selectStyle}
           >
             <option value="">Kaikki lihasryhmät</option>
             {muscleGroups.map(group => {
@@ -539,7 +529,7 @@ export default function ExerciseLibrary() {
         {/* Exercise List */}
         <Box>
           <Flex justify="space-between" align="center" mb={4}>
-            <Text color="gray.600">
+            <Text color={countColor}>
               {filteredExercises.length} liikettä löytyi
               {(searchTerm || selectedMuscleGroup) && (
                 <Text as="span" color="blue.600" ml={1}>
@@ -577,7 +567,7 @@ export default function ExerciseLibrary() {
               align="center"
               justify="center"
               py={12}
-              color="gray.500"
+              color={emptyColor}
             >
               <Icon as={Search} boxSize={12} mb={4} />
               <Text fontSize="lg" fontWeight="medium">

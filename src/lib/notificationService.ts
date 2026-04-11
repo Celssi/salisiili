@@ -245,7 +245,7 @@ export class NotificationService {
   discardWorkoutError() {
     this.error({
       title: 'Virhe',
-      description: 'Treinin hylkääminen epäonnistui.',
+      description: 'Treenin hylkääminen epäonnistui.',
     });
   }
 

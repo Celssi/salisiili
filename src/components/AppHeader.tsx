@@ -30,6 +30,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { Avatar } from '@/components/ui/avatar';
+import { ColorModeButton } from '@/components/ui/color-mode';
 import { LogOut, Menu as MenuIcon, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
@@ -50,8 +51,12 @@ export default function AppHeader({
   hasOngoingWorkout,
 }: AppHeaderProps) {
   const { user, signOut } = useAuth();
-  const bgColor = useColorModeValue('white', 'gray.800');
+  const bgColor = useColorModeValue(
+    'rgba(255, 255, 255, 0.88)',
+    'rgba(37, 42, 50, 0.92)'
+  );
   const borderColor = useColorModeValue('gray.200', 'gray.700');
+  const drawerDividerColor = useColorModeValue('gray.200', 'gray.600');
   const { open, onOpen, onClose } = useDisclosure();
   const isMobile = useBreakpointValue({ base: true, md: false });
   const iconSize = useBreakpointValue({ base: 24, md: 20 });
@@ -81,6 +86,8 @@ export default function AppHeader({
         position="sticky"
         top={0}
         zIndex={100}
+        backdropFilter="blur(10px)"
+        boxShadow="sm"
       >
         <Container maxW="6xl">
           <Flex align="center" justify="space-between" py={{ base: 3, md: 4 }}>
@@ -178,6 +185,8 @@ export default function AppHeader({
                     Asenna Sovellus
                   </Button>
                 )}
+
+                <ColorModeButton />
 
                 <MenuRoot>
                   <MenuTrigger asChild>
@@ -363,9 +372,16 @@ export default function AppHeader({
                 </Button>
               )}
 
+              <HStack w="full" justify="space-between" align="center" pt={2}>
+                <Text fontSize="sm" color="gray.500">
+                  Ulkoasu
+                </Text>
+                <ColorModeButton />
+              </HStack>
+
               <Box
                 borderTop="1px"
-                borderColor="gray.200"
+                borderColor={drawerDividerColor}
                 w="full"
                 pt={4}
                 mt={6}

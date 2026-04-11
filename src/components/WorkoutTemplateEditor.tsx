@@ -35,6 +35,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
@@ -808,72 +809,31 @@ export default function WorkoutTemplateEditor({
         </DialogContent>
       </DialogRoot>
 
-      <DialogRoot
+      <DestructiveConfirmDialog
         open={isAlertOpen}
         onOpenChange={({ open }) => !open && onAlertClose()}
+        title="Poista harjoitusmalli"
+        cancelRef={cancelRef}
+        onCancel={onAlertClose}
+        onConfirm={confirmDeleteTemplate}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle fontSize="lg" fontWeight="bold">
-              Poista harjoitusmalli
-            </DialogTitle>
-            <DialogCloseTrigger />
-          </DialogHeader>
+        Oletko varma että haluat poistaa tämän harjoitusmallin? Toimintoa ei voi
+        peruuttaa.
+      </DestructiveConfirmDialog>
 
-          <DialogBody>
-            Oletko varma että haluat poistaa tämän harjoitusmallin? Toimintoa ei
-            voi peruuttaa.
-          </DialogBody>
-
-          <DialogFooter>
-            <Button ref={cancelRef} variant="ghost" onClick={onAlertClose}>
-              Peruuta
-            </Button>
-            <Button colorPalette="red" onClick={confirmDeleteTemplate} ml={3}>
-              Poista
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </DialogRoot>
-
-      <DialogRoot
+      <DestructiveConfirmDialog
         open={isProgramDeleteOpen}
         onOpenChange={({ open }) => !open && onProgramDeleteClose()}
+        title="Poista harjoitusohjelma"
+        cancelRef={programDeleteCancelRef}
+        onCancel={onProgramDeleteClose}
+        onConfirm={handleDeleteProgram}
+        confirmLabel="Poista ohjelma"
+        confirmLoading={isDeleting}
+        confirmLoadingText="Poistetaan..."
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle fontSize="lg" fontWeight="bold">
-              Poista harjoitusohjelma
-            </DialogTitle>
-            <DialogCloseTrigger />
-          </DialogHeader>
-
-          <DialogBody>
-            Oletko varma että haluat poistaa harjoitusohjelman "{program.name}
-            "? Kaikki ohjelman harjoitusmallit poistetaan pysyvästi. Toimintoa
-            ei voi peruuttaa.
-          </DialogBody>
-
-          <DialogFooter>
-            <Button
-              ref={programDeleteCancelRef}
-              variant="ghost"
-              onClick={onProgramDeleteClose}
-            >
-              Peruuta
-            </Button>
-            <Button
-              colorPalette="red"
-              onClick={handleDeleteProgram}
-              ml={3}
-              loading={isDeleting}
-              loadingText="Poistetaan..."
-            >
-              Poista ohjelma
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </DialogRoot>
+        {`Oletko varma että haluat poistaa harjoitusohjelman "${program.name}"? Kaikki ohjelman harjoitusmallit poistetaan pysyvästi. Toimintoa ei voi peruuttaa.`}
+      </DestructiveConfirmDialog>
     </Box>
   );
 }

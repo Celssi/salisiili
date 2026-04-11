@@ -1,4 +1,10 @@
 import { UserGoals } from './vertexai';
+import type {
+  WeeklyCheckInAIResponse,
+  InactivityCheckRecommendations,
+  InactivityRestartRecommendations,
+  InactivityAIResponse,
+} from '@/types/ai';
 import { getAuthHeaders } from './apiAuthClient';
 import {
   createWorkoutProgram,
@@ -180,12 +186,8 @@ export async function checkWeeklyAICheckIn(
       // Check if program is at least 7 days old
       if (programAgeInDays < 7) {
         weeklyCheckInDue = false;
-      }
-      // Check if user has actually used the program (has workouts)
-      else if (allWorkouts.length === 0) {
-        weeklyCheckInDue = false;
       } else {
-        // Program is old enough and user has workouts, check normal weekly logic
+        // Program is old enough; outer branch guarantees allWorkouts.length > 0
         if (!lastCheckInDate) {
           weeklyCheckInDue = true;
         } else {
@@ -228,7 +230,11 @@ export async function performWeeklyCheckIn(
   userId: string,
   userGoals: UserGoals,
   checkInAnswers: WeeklyCheckInQuestions
-): Promise<{ success: boolean; recommendations?: any; error?: string }> {
+): Promise<{
+  success: boolean;
+  recommendations?: WeeklyCheckInAIResponse;
+  error?: string;
+}> {
   try {
     // Get current active program
     const activeProgram = await getActiveWorkoutProgram(userId);
@@ -268,15 +274,16 @@ export async function performWeeklyCheckIn(
       };
     }
 
-    const recommendations = await response.json();
+    const recommendations = (await response.json()) as WeeklyCheckInAIResponse;
 
     // Apply recommendations if shouldUpdateProgram is true
-    if (recommendations.shouldUpdateProgram) {
+    const recPayload = recommendations.recommendations;
+    if (recommendations.shouldUpdateProgram && recPayload) {
       const updatedTemplates = [...activeProgram.templates];
 
       // Apply weight adjustments
-      if (recommendations.recommendations.weightAdjustments) {
-        for (const adj of recommendations.recommendations.weightAdjustments) {
+      if (recPayload.weightAdjustments) {
+        for (const adj of recPayload.weightAdjustments) {
           for (const template of updatedTemplates) {
             const exercise = template.exercises.find(
               ex => ex.exerciseId === adj.exerciseId
@@ -289,8 +296,8 @@ export async function performWeeklyCheckIn(
       }
 
       // Apply set/rep adjustments
-      if (recommendations.recommendations.setRepAdjustments) {
-        for (const adj of recommendations.recommendations.setRepAdjustments) {
+      if (recPayload.setRepAdjustments) {
+        for (const adj of recPayload.setRepAdjustments) {
           for (const template of updatedTemplates) {
             const exercise = template.exercises.find(
               ex => ex.exerciseId === adj.exerciseId
@@ -304,8 +311,8 @@ export async function performWeeklyCheckIn(
       }
 
       // Apply exercise changes
-      if (recommendations.recommendations.exerciseChanges) {
-        for (const change of recommendations.recommendations.exerciseChanges) {
+      if (recPayload.exerciseChanges) {
+        for (const change of recPayload.exerciseChanges) {
           for (const template of updatedTemplates) {
             const exerciseIndex = template.exercises.findIndex(
               ex => ex.exerciseId === change.exerciseId
@@ -374,7 +381,11 @@ export async function performWeeklyCheckIn(
 export async function handleInactivityCheck(
   userId: string,
   userProfile: User
-): Promise<{ success: boolean; recommendations?: any; error?: string }> {
+): Promise<{
+  success: boolean;
+  recommendations?: InactivityCheckRecommendations;
+  error?: string;
+}> {
   try {
     // Get current active program
     const activeProgram = await getActiveWorkoutProgram(userId);
@@ -391,13 +402,14 @@ export async function handleInactivityCheck(
 
     if (recentWorkouts.length === 0) {
       // No workouts in the last 30 days - suggest program restart
+      const restartRec: InactivityRestartRecommendations = {
+        message: 'Tervetuloa takaisin! Aloitetaan rauhallisesti uudelleen.',
+        shouldRestartProgram: true,
+        weightReduction: 50, // 50% reduction for complete restart
+      };
       return {
         success: true,
-        recommendations: {
-          message: 'Tervetuloa takaisin! Aloitetaan rauhallisesti uudelleen.',
-          shouldRestartProgram: true,
-          weightReduction: 50, // 50% reduction for complete restart
-        },
+        recommendations: restartRec,
       };
     }
 
@@ -428,7 +440,7 @@ export async function handleInactivityCheck(
         };
       }
 
-      const recommendations = await response.json();
+      const recommendations = (await response.json()) as InactivityAIResponse;
 
       // Apply weight adjustments if user agrees
       if (

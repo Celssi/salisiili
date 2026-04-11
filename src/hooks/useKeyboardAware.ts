@@ -72,8 +72,8 @@ export function useKeyboardAware() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Initial setup
-    updateViewport();
+    // Initial setup (defer to avoid synchronous setState in effect body)
+    const id = requestAnimationFrame(() => updateViewport());
 
     // Listen for viewport changes
     const handleResize = () => updateViewport();
@@ -116,6 +116,7 @@ export function useKeyboardAware() {
     document.addEventListener('focusout', handleFocusOut);
 
     return () => {
+      cancelAnimationFrame(id);
       window.removeEventListener('resize', handleResize);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener(

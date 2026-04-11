@@ -1,5 +1,20 @@
-import { VertexAI } from '@google-cloud/vertexai';
-import { DEFAULT_EXERCISES } from '@/types';
+import {
+  VertexAI,
+  type GenerativeModel,
+  type VertexInit,
+} from '@google-cloud/vertexai';
+import { DEFAULT_EXERCISES, type Exercise, type User } from '@/types';
+import type {
+  GeneratedWorkoutProgram,
+  WeeklyCheckInAIResponse,
+  InactivityAIResponse,
+  ExerciseSuggestionsResponse,
+} from '@/types/ai';
+import {
+  parseJsonFromAiText,
+  stripMarkdownCodeFence,
+  textFromVertexResponse,
+} from '@/lib/aiJson';
 
 // Project configuration - use VERTEX_AI_PROJECT_ID for Vertex AI (billing required), falls back to Firebase project
 const project =
@@ -9,16 +24,15 @@ const project =
 const location = 'europe-north1'; // Vertex AI location
 
 // Initialize Vertex AI client with credentials
-let vertexAI: VertexAI;
-let slowModel: any;
-let fastModel: any;
+let slowModel: GenerativeModel | undefined;
+let fastModel: GenerativeModel | undefined;
 
 try {
   // In production, use Application Default Credentials (ADC)
   // In local development, use the service account key file
   const isProduction = process.env.NODE_ENV === 'production';
 
-  let vertexAIConfig: any = {
+  const vertexAIConfig: VertexInit = {
     project: project,
     location: location,
   };
@@ -37,7 +51,7 @@ try {
     // Production - use Application Default Credentials (metadata service)
   }
 
-  vertexAI = new VertexAI(vertexAIConfig);
+  const vertexAI = new VertexAI(vertexAIConfig);
 
   // Initialize the generative model
   fastModel = vertexAI.getGenerativeModel({
@@ -79,9 +93,9 @@ export interface UserGoals {
   targetWeight?: number;
 }
 
-export interface AIResponse {
+export interface AIResponse<T = unknown> {
   success: boolean;
-  data?: any;
+  data?: T;
   error?: string;
 }
 
@@ -139,8 +153,8 @@ function attemptJSONRepair(content: string): string | null {
 // Generate workout template based on user goals
 export async function generateWorkoutTemplate(
   userGoals: UserGoals,
-  currentStats?: any
-): Promise<AIResponse> {
+  currentStats?: unknown
+): Promise<AIResponse<GeneratedWorkoutProgram>> {
   if (!slowModel) {
     console.error('Vertex AI model not initialized');
     return { success: false, error: 'AI service not available' };
@@ -190,17 +204,13 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
     const result = await slowModel.generateContent(prompt);
     const response = await result.response;
-    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    let content = textFromVertexResponse(response);
 
     if (!content) {
       return { success: false, error: 'No content received from AI' };
     }
 
-    // Clean up the response by removing markdown code blocks
-    content = content
-      .replace(/```json\s*/g, '')
-      .replace(/```\s*$/g, '')
-      .trim();
+    content = stripMarkdownCodeFence(content);
 
     // Validate that we have a complete JSON response
     if (!content.startsWith('{') || !content.endsWith('}')) {
@@ -259,7 +269,10 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
         };
       }
 
-      return { success: true, data: workoutData };
+      return {
+        success: true,
+        data: workoutData as GeneratedWorkoutProgram,
+      };
     } catch (parseError) {
       console.error(
         'Failed to parse AI response, attempting repair:',
@@ -271,10 +284,17 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
       if (repairedContent) {
         try {
-          const workoutData = JSON.parse(repairedContent);
+          const workoutData = JSON.parse(repairedContent) as
+            | GeneratedWorkoutProgram
+            | Record<string, unknown>;
 
           // Still validate the repaired response
-          if (!workoutData.programName) {
+          if (
+            !workoutData ||
+            typeof workoutData !== 'object' ||
+            !('programName' in workoutData) ||
+            !workoutData.programName
+          ) {
             return {
               success: false,
               error:
@@ -282,7 +302,10 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
             };
           }
 
-          return { success: true, data: workoutData };
+          return {
+            success: true,
+            data: workoutData as GeneratedWorkoutProgram,
+          };
         } catch (repairParseError) {
           console.error('Failed to parse repaired JSON:', repairParseError);
         }
@@ -310,9 +333,9 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
 // Weekly check-in with AI for program updates
 export async function weeklyCheckIn(
-  _userGoals: any,
-  currentProgram: any,
-  recentWorkouts: any[],
+  _userGoals: UserGoals,
+  currentProgram: unknown,
+  recentWorkouts: unknown[],
   userFeedback: {
     difficultyRating: number; // 1-10
     enjoymentRating: number; // 1-10
@@ -323,8 +346,17 @@ export async function weeklyCheckIn(
     goalsChanged?: boolean;
     newGoals?: string;
   },
-  userExerciseStats: { exerciseId: string; lastWeight: number; maxWeight: number }[] = []
-): Promise<AIResponse> {
+  userExerciseStats: {
+    exerciseId: string;
+    lastWeight: number;
+    maxWeight: number;
+  }[] = []
+): Promise<AIResponse<WeeklyCheckInAIResponse>> {
+  if (!slowModel) {
+    console.error('Vertex AI model not initialized');
+    return { success: false, error: 'AI service not available' };
+  }
+
   try {
     const prompt = `
 Olet personal trainer, joka pitää viikoittaisen tarkistuksen asiakkaansa kanssa. Anna ohjelmamuutossuosituksia heidän palautteensa ja viimeaikaisen treenisuorituksen perusteella.
@@ -416,26 +448,19 @@ Return only valid JSON without any markdown formatting.
 
     const result = await slowModel.generateContent(prompt);
     const response = await result.response;
-    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const content = textFromVertexResponse(response);
 
     if (!content) {
       return { success: false, error: 'No content received from AI' };
     }
 
-    // Clean up the response by removing markdown code blocks
-    content = content
-      .replace(/```json\s*/g, '')
-      .replace(/```\s*$/g, '')
-      .trim();
-
-    try {
-      const recommendations = JSON.parse(content);
-      return { success: true, data: recommendations };
-    } catch (parseError) {
-      console.error('Failed to parse AI response:', parseError);
+    const parsed = parseJsonFromAiText<WeeklyCheckInAIResponse>(content);
+    if (!parsed.ok) {
+      console.error('Failed to parse AI response:', parsed.error);
       console.error('Raw response:', content);
       return { success: false, error: 'Failed to parse AI response' };
     }
+    return { success: true, data: parsed.data };
   } catch (error) {
     console.error('Vertex AI error:', error);
     return {
@@ -447,11 +472,16 @@ Return only valid JSON without any markdown formatting.
 
 // Inactivity check and weight adjustment recommendations
 export async function checkInactivityAndRecommend(
-  userProgram: any,
+  userProgram: unknown,
   lastWorkoutDate: Date,
   daysSinceLastWorkout: number,
-  userProfile: any
-): Promise<AIResponse> {
+  userProfile: unknown
+): Promise<AIResponse<InactivityAIResponse>> {
+  if (!slowModel) {
+    console.error('Vertex AI model not initialized');
+    return { success: false, error: 'AI service not available' };
+  }
+
   try {
     const prompt = `
 Olet kuntovalmentaja, joka tarkistaa asiakkaan tilannetta, joka ei ole treenannut ${daysSinceLastWorkout} päivään. 
@@ -501,26 +531,19 @@ Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
 
     const result = await slowModel.generateContent(prompt);
     const response = await result.response;
-    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const content = textFromVertexResponse(response);
 
     if (!content) {
       return { success: false, error: 'No content received from AI' };
     }
 
-    // Clean up the response by removing markdown code blocks
-    content = content
-      .replace(/```json\s*/g, '')
-      .replace(/```\s*$/g, '')
-      .trim();
-
-    try {
-      const recommendations = JSON.parse(content);
-      return { success: true, data: recommendations };
-    } catch (parseError) {
-      console.error('Failed to parse AI response:', parseError);
+    const parsed = parseJsonFromAiText<InactivityAIResponse>(content);
+    if (!parsed.ok) {
+      console.error('Failed to parse AI response:', parsed.error);
       console.error('Raw response:', content);
       return { success: false, error: 'Failed to parse AI response' };
     }
+    return { success: true, data: parsed.data };
   } catch (error) {
     console.error('Vertex AI error:', error);
     return {
@@ -532,11 +555,11 @@ Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
 
 // Suggest alternative exercises for a given exercise
 export async function suggestAlternativeExercises(
-  exerciseToReplace: any,
-  allExercises: any[],
-  userProfile?: any
-): Promise<AIResponse> {
-  if (!slowModel) {
+  exerciseToReplace: Exercise,
+  allExercises: Exercise[],
+  userProfile?: Partial<User>
+): Promise<AIResponse<ExerciseSuggestionsResponse>> {
+  if (!fastModel) {
     console.error('Vertex AI model not initialized');
     return { success: false, error: 'AI service not available' };
   }
@@ -586,26 +609,19 @@ Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
 
     const result = await fastModel.generateContent(prompt);
     const response = await result.response;
-    let content = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const content = textFromVertexResponse(response);
 
     if (!content) {
       return { success: false, error: 'No content received from AI' };
     }
 
-    // Clean up the response by removing markdown code blocks
-    content = content
-      .replace(/```json\s*/g, '')
-      .replace(/```\s*$/g, '')
-      .trim();
-
-    try {
-      const suggestions = JSON.parse(content);
-      return { success: true, data: suggestions };
-    } catch (parseError) {
-      console.error('Failed to parse AI response:', parseError);
+    const parsed = parseJsonFromAiText<ExerciseSuggestionsResponse>(content);
+    if (!parsed.ok) {
+      console.error('Failed to parse AI response:', parsed.error);
       console.error('Raw response:', content);
       return { success: false, error: 'Failed to parse AI response' };
     }
+    return { success: true, data: parsed.data };
   } catch (error) {
     console.error('Vertex AI error:', error);
     return {

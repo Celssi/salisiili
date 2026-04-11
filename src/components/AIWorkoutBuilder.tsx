@@ -32,6 +32,7 @@ import { Field } from '@/components/ui/field';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
+import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { useState, useEffect } from 'react';
 import { Brain, Zap, Target, Calendar, Dumbbell } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -491,7 +492,7 @@ export default function AIWorkoutBuilder({
       <Card.Root>
         <Card.Header>
           <HStack>
-            <Brain size={24} color="#3182CE" />
+            <Brain size={24} color={BRAND_THEME_COLOR} />
             <Heading size="md">AI Harjoitusohjelma</Heading>
           </HStack>
         </Card.Header>

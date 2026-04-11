@@ -24,7 +24,11 @@ export async function POST(request: NextRequest) {
     }
 
     const statsForPrompt = (userExerciseStats || []).map(
-      (s: { exerciseId?: string; lastWeight?: number; maxWeight?: number }) => ({
+      (s: {
+        exerciseId?: string;
+        lastWeight?: number;
+        maxWeight?: number;
+      }) => ({
         exerciseId: s.exerciseId,
         lastWeight: s.lastWeight ?? 0,
         maxWeight: s.maxWeight ?? 0,

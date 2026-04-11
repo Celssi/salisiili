@@ -13,7 +13,6 @@ import {
   Badge,
   useDisclosure,
   SimpleGrid,
-  AspectRatio,
   Icon,
   Flex,
 } from '@chakra-ui/react';
@@ -49,6 +48,7 @@ import {
   Search,
   Sparkles,
   List,
+  Dumbbell,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AIWeeklyCheckIn from './AIWeeklyCheckIn';
@@ -79,18 +79,13 @@ import {
   translateMuscleGroup,
 } from '@/types';
 import { Timestamp } from 'firebase/firestore';
-
-// Helper function to extract YouTube video ID from URL
-const getYouTubeVideoId = (url: string): string | null => {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
-  return match && match[2].length === 11 ? match[2] : null;
-};
-
-// Helper function to check if URL is a YouTube URL
-const isYouTubeUrl = (url: string): boolean => {
-  return url.includes('youtube.com') || url.includes('youtu.be');
-};
+import { ExerciseVideoEmbed } from '@/components/ExerciseVideoEmbed';
+import { useColorModeValue } from '@/components/ui/color-mode';
+import {
+  PageHeading,
+  PAGE_CONTAINER_PROPS,
+} from '@/components/ui/page-heading';
+import { motion } from 'framer-motion';
 
 // Helper function to calculate optimal template weight from workout data
 const calculateOptimalTemplateWeight = (sets: ExerciseSet[]): number => {
@@ -163,6 +158,9 @@ export default function WorkoutView({
   const [editModePerSet, setEditModePerSet] = useState<Record<string, boolean>>(
     {}
   );
+  const [weightDraftBySet, setWeightDraftBySet] = useState<
+    Record<string, string>
+  >({});
   const [workoutElapsedTime, setWorkoutElapsedTime] = useState(0);
   const [replaceExerciseDialogRoot, setReplaceExerciseDialogRoot] = useState<{
     isOpen: boolean;
@@ -222,6 +220,19 @@ export default function WorkoutView({
     onOpen: onFinishPromptOpen,
     onClose: onFinishPromptClose,
   } = useDisclosure();
+
+  const panelBg = useColorModeValue('bg.panel', 'gray.800');
+  const homeBorder = useColorModeValue('gray.200', 'gray.600');
+  const weekSummaryBg = useColorModeValue(
+    'blue.50',
+    'rgba(59, 130, 246, 0.16)'
+  );
+  const ongoingTint = useColorModeValue('orange.50', 'rgba(234, 88, 12, 0.2)');
+  const suggestedTint = useColorModeValue(
+    'blue.50',
+    'rgba(59, 130, 246, 0.14)'
+  );
+  const setMetaFg = useColorModeValue('gray.700', 'gray.200');
 
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -424,21 +435,6 @@ export default function WorkoutView({
       setWorkoutElapsedTime(0);
     }
   }, [currentWorkout]);
-
-  // Helper functions for per-set edit mode
-  const getSetEditKey = (exerciseIndex: number, setIndex: number) =>
-    `${exerciseIndex}-${setIndex}`;
-
-  const isSetInEditMode = (exerciseIndex: number, setIndex: number) =>
-    editModePerSet[getSetEditKey(exerciseIndex, setIndex)] || false;
-
-  const toggleSetEditMode = (exerciseIndex: number, setIndex: number) => {
-    const key = getSetEditKey(exerciseIndex, setIndex);
-    setEditModePerSet(prev => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
 
   const startWorkout = async () => {
     if (!user?.email || !userProfile) return;
@@ -659,6 +655,50 @@ export default function WorkoutView({
     } catch (error) {
       console.error('Error updating set:', error);
     }
+  };
+
+  const getSetEditKey = (exerciseIndex: number, setIndex: number) =>
+    `${exerciseIndex}-${setIndex}`;
+
+  const isSetInEditMode = (exerciseIndex: number, setIndex: number) =>
+    editModePerSet[getSetEditKey(exerciseIndex, setIndex)] || false;
+
+  const toggleSetEditMode = (exerciseIndex: number, setIndex: number) => {
+    const key = getSetEditKey(exerciseIndex, setIndex);
+    const wasEditing = isSetInEditMode(exerciseIndex, setIndex);
+
+    if (!wasEditing) {
+      const set = currentWorkout?.exercises[exerciseIndex]?.sets[setIndex];
+      if (set) {
+        setWeightDraftBySet(prev => ({
+          ...prev,
+          [key]: String(set.weight ?? 0),
+        }));
+      }
+    } else {
+      const draft = weightDraftBySet[key];
+      if (draft !== undefined && currentWorkout) {
+        const trimmed = draft.trim();
+        if (trimmed === '') {
+          void updateSet(exerciseIndex, setIndex, { weight: 0 });
+        } else {
+          const n = parseFloat(trimmed);
+          if (!Number.isNaN(n)) {
+            void updateSet(exerciseIndex, setIndex, { weight: n });
+          }
+        }
+      }
+      setWeightDraftBySet(prev => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+
+    setEditModePerSet(prev => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
   };
 
   const completeSet = async (exerciseIndex: number, setIndex: number) => {
@@ -1041,7 +1081,11 @@ export default function WorkoutView({
           ...oldExercise.sets.map(s => s.weight || 0).filter(w => w > 0)
         );
       if (oldWeight > 0) {
-        await saveExerciseWeight(user!.email!, oldExercise.exerciseId, oldWeight);
+        await saveExerciseWeight(
+          user!.email!,
+          oldExercise.exerciseId,
+          oldWeight
+        );
       }
 
       // Get user's last weight for the new exercise or use the old exercise's weight
@@ -1229,16 +1273,22 @@ export default function WorkoutView({
 
   if (!currentWorkout) {
     return (
-      <Container maxW="4xl" py={8}>
+      <Container {...PAGE_CONTAINER_PROPS}>
         <VStack gap={8}>
-          <Heading size="lg">Treeni</Heading>
+          <PageHeading icon={Dumbbell}>Treeni</PageHeading>
 
           {/* AI Weekly Check-in */}
           <AIWeeklyCheckIn onCheckInComplete={() => {}} />
 
           {/* Ongoing Workout Card - Show prominently if there's an ongoing workout */}
           {ongoingWorkout && (
-            <Card.Root bg="orange.50" borderColor="orange.200" borderWidth={2}>
+            <Card.Root
+              bg={ongoingTint}
+              borderColor="orange.300"
+              borderWidth={2}
+              rounded="xl"
+              boxShadow="sm"
+            >
               <Card.Header>
                 <VStack gap={2} align="center">
                   <Badge colorPalette="orange" size="lg" px={3} py={1}>
@@ -1285,7 +1335,15 @@ export default function WorkoutView({
           )}
 
           {activeProgram && activeProgram.templates.length > 0 ? (
-            <Card.Root opacity={ongoingWorkout ? 0.7 : 1} w="full">
+            <Card.Root
+              opacity={ongoingWorkout ? 0.7 : 1}
+              w="full"
+              bg={panelBg}
+              borderWidth="1px"
+              borderColor={homeBorder}
+              rounded="xl"
+              boxShadow="sm"
+            >
               <Card.Header py={{ base: 6, md: 8 }}>
                 <VStack gap={4} align="center" maxW="none">
                   <Heading
@@ -1306,7 +1364,13 @@ export default function WorkoutView({
                   </Text>
 
                   {/* Weekly stats display */}
-                  <Box bg="blue.50" borderRadius="lg" p={3} w="full" maxW="md">
+                  <Box
+                    bg={weekSummaryBg}
+                    borderRadius="lg"
+                    p={3}
+                    w="full"
+                    maxW="md"
+                  >
                     <VStack gap={2}>
                       <Text fontSize="sm" fontWeight="medium" color="blue.700">
                         📊 Tällä viikolla
@@ -1363,9 +1427,11 @@ export default function WorkoutView({
                         variant="outline"
                         cursor="pointer"
                         borderWidth={isSuggested ? '2px' : '1px'}
-                        borderColor={isSuggested ? 'blue.500' : 'gray.200'}
-                        bg={isSuggested ? 'blue.50' : 'white'}
+                        borderColor={isSuggested ? 'blue.500' : homeBorder}
+                        bg={isSuggested ? suggestedTint : panelBg}
                         position="relative"
+                        rounded="lg"
+                        boxShadow="xs"
                       >
                         {isSuggested && (
                           <Badge
@@ -1467,6 +1533,11 @@ export default function WorkoutView({
               textAlign="center"
               p={8}
               opacity={ongoingWorkout ? 0.7 : 1}
+              bg={panelBg}
+              borderWidth="1px"
+              borderColor={homeBorder}
+              rounded="xl"
+              boxShadow="sm"
             >
               <Card.Body>
                 <VStack gap={4}>
@@ -1510,7 +1581,7 @@ export default function WorkoutView({
   }
 
   return (
-    <Container maxW="4xl" py={{ base: 4, md: 8 }} px={{ base: 4, md: 6 }}>
+    <Container {...PAGE_CONTAINER_PROPS}>
       {/* Floating workout timers */}
       <HStack
         position="fixed"
@@ -1567,11 +1638,13 @@ export default function WorkoutView({
         </Box>
       </HStack>
 
-      <VStack gap={6} align="stretch">
-        <VStack gap={4} align="stretch">
-          <Heading size="lg" textAlign={{ base: 'center', md: 'left' }}>
-            Aktiivinen treeni
-          </Heading>
+      <VStack gap={{ base: 8, md: 10 }} align="stretch">
+        <VStack
+          gap={{ base: 5, md: 6 }}
+          align="stretch"
+          pt={{ base: 1, md: 0 }}
+        >
+          <PageHeading icon={Dumbbell}>Aktiivinen treeni</PageHeading>
           <HStack
             gap={4}
             justify={{ base: 'center', md: 'flex-end' }}
@@ -1583,16 +1656,19 @@ export default function WorkoutView({
               variant="outline"
               flex={{ base: '1', md: '0' }}
               minW={{ base: 'auto', md: 'auto' }}
+              rounded="lg"
             >
               <Plus size={16} />
               Lisää liike
             </Button>
             <Button
-              colorPalette="green"
+              variant="outline"
+              colorPalette="red"
               onClick={finishWorkout}
               size={{ base: 'md', md: 'sm' }}
               flex={{ base: '1', md: '0' }}
               minW={{ base: 'auto', md: 'auto' }}
+              rounded="lg"
             >
               Lopeta treeni
             </Button>
@@ -1611,12 +1687,19 @@ export default function WorkoutView({
           const totalSetsCount = workoutExercise.sets.length;
 
           return (
-            <Card.Root key={workoutExercise.exerciseId}>
+            <Card.Root
+              key={workoutExercise.exerciseId}
+              bg={panelBg}
+              borderWidth="1px"
+              borderColor={homeBorder}
+              rounded="xl"
+              boxShadow="sm"
+            >
               <Card.Header>
                 <VStack gap={3} align="stretch">
                   <HStack justify="space-between" align="start">
-                    <VStack align="start" gap={1} flex="1">
-                      <HStack align="center" gap={2}>
+                    <VStack align="start" gap={2} flex="1">
+                      <HStack align="center" gap={2} flexWrap="wrap">
                         <Heading size="md">
                           {workoutExercise.exercise.name}
                         </Heading>
@@ -1632,6 +1715,9 @@ export default function WorkoutView({
                           </Badge>
                         )}
                       </HStack>
+                      <Text fontSize="sm" color="gray.500" w="full">
+                        Tavoitepaino: {workoutExercise.targetWeight} kg
+                      </Text>
                       <HStack gap={2} wrap="wrap" align="center">
                         {workoutExercise.exercise.muscle_groups.map(muscle => (
                           <Badge key={muscle} colorPalette="blue" size="sm">
@@ -1689,186 +1775,235 @@ export default function WorkoutView({
                       </IconButton>
                     </HStack>
                   </HStack>
-                  <HStack justify="center" mb={2}>
-                    <Text fontSize="sm" color="gray.500" textAlign="center">
-                      Tavoitepaino: {workoutExercise.targetWeight}kg
-                    </Text>
-                  </HStack>
                 </VStack>
               </Card.Header>
               {!isCollapsed && (
-                <Card.Body p={2}>
-                  <VStack gap={2}>
+                <Card.Body p={{ base: 3, md: 2 }}>
+                  <VStack gap={{ base: 2, md: 2 }}>
                     {workoutExercise.sets.map((set, setIndex) => (
-                      <Card.Root key={set.id} variant="outline" w="full">
-                        <Card.Body py={set.completed ? 2 : 3}>
-                          {set.completed ? (
-                            // Compact view for completed sets
-                            <HStack
-                              justify="space-between"
-                              align="center"
-                              w="full"
-                            >
-                              <HStack gap={3} align="center">
-                                <Badge
-                                  colorPalette="green"
-                                  display="flex"
-                                  alignItems="center"
-                                  gap={1}
-                                  size="sm"
-                                >
-                                  <Check size={10} />
-                                  Sarja {setIndex + 1}
-                                </Badge>
-                                <Text
-                                  fontSize="sm"
-                                  fontWeight="medium"
-                                  color="gray.700"
-                                >
-                                  {set.reps} × {set.weight}kg
-                                </Text>
-                              </HStack>
-                              <Button
-                                size="xs"
-                                colorPalette="orange"
-                                variant="ghost"
-                                onClick={() =>
-                                  uncompleteSet(exerciseIndex, setIndex)
-                                }
-                                title="Peru merkintä"
+                      <motion.div
+                        key={`${set.id}-${set.completed}`}
+                        initial={{ opacity: 0.92, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        style={{ width: '100%' }}
+                      >
+                        <Card.Root
+                          variant="outline"
+                          w="full"
+                          rounded="lg"
+                          borderColor={homeBorder}
+                          boxShadow="xs"
+                        >
+                          <Card.Body
+                            py={set.completed ? 1.5 : 2.5}
+                            px={{ base: 2.5, md: 3 }}
+                          >
+                            {set.completed ? (
+                              // Compact view for completed sets
+                              <HStack
+                                justify="space-between"
+                                align="center"
+                                w="full"
                               >
-                                <X size={12} />
-                              </Button>
-                            </HStack>
-                          ) : (
-                            // Full view for incomplete sets
-                            <VStack gap={3} align="stretch">
-                              <HStack justify="space-between" align="center">
-                                <Text fontWeight="semibold">
-                                  Sarja {setIndex + 1}
-                                </Text>
-                              </HStack>
-
-                              <HStack gap={4} w="full">
-                                <VStack gap={1} flex="1" w="50%">
-                                  <Text fontSize="sm" color="gray.600">
-                                    Toistot
+                                <HStack gap={3} align="center">
+                                  <Badge
+                                    colorPalette="green"
+                                    display="flex"
+                                    alignItems="center"
+                                    gap={1}
+                                    size="sm"
+                                  >
+                                    <Check size={10} />
+                                    Sarja {setIndex + 1}
+                                  </Badge>
+                                  <Text
+                                    fontSize="sm"
+                                    fontWeight="medium"
+                                    color={setMetaFg}
+                                  >
+                                    {set.reps} × {set.weight}kg
                                   </Text>
-                                  {isSetInEditMode(exerciseIndex, setIndex) ? (
-                                    <NumberInputRoot
-                                      size="sm"
-                                      value={set.reps?.toString() || ''}
-                                      onValueChange={({ value }) =>
-                                        updateSet(exerciseIndex, setIndex, {
-                                          reps: parseInt(value) || 0,
-                                        })
-                                      }
-                                      min={1}
-                                      max={50}
-                                      disabled={false}
-                                      w="full"
-                                    >
-                                      <NumberInputField textAlign="center" />
-                                    </NumberInputRoot>
-                                  ) : (
-                                    <Text
-                                      fontSize="lg"
-                                      fontWeight="semibold"
-                                      textAlign="center"
-                                      py={2}
-                                      px={3}
-                                      w="full"
-                                    >
-                                      {set.reps || 0}
-                                    </Text>
-                                  )}
-                                </VStack>
-
-                                <VStack gap={1} flex="1" w="50%">
-                                  <Text fontSize="sm" color="gray.600">
-                                    Paino (kg)
-                                  </Text>
-                                  {isSetInEditMode(exerciseIndex, setIndex) ? (
-                                    <NumberInputRoot
-                                      size="sm"
-                                      value={set.weight?.toString() || ''}
-                                      onValueChange={({ value }) => {
-                                        // Only update if value is not empty
-                                        if (value !== '') {
-                                          updateSet(exerciseIndex, setIndex, {
-                                            weight: parseFloat(value) || 0,
-                                          });
-                                        }
-                                      }}
-                                      min={0}
-                                      max={500}
-                                      step={0.5}
-                                      disabled={false}
-                                      w="full"
-                                    >
-                                      <NumberInputField
-                                        textAlign="center"
-                                        onBlur={e => {
-                                          const value = e.target.value;
-                                          if (
-                                            value === '' ||
-                                            value === undefined ||
-                                            value === null
-                                          ) {
-                                            updateSet(exerciseIndex, setIndex, {
-                                              weight: 0,
-                                            });
-                                          }
-                                        }}
-                                      />
-                                    </NumberInputRoot>
-                                  ) : (
-                                    <Text
-                                      fontSize="lg"
-                                      fontWeight="semibold"
-                                      textAlign="center"
-                                      py={2}
-                                      px={3}
-                                      w="full"
-                                    >
-                                      {set.weight || 0} kg
-                                    </Text>
-                                  )}
-                                </VStack>
-                              </HStack>
-
-                              <HStack gap={2} w="full">
-                                <IconButton
-                                  size="sm"
-                                  variant={
-                                    isSetInEditMode(exerciseIndex, setIndex)
-                                      ? 'solid'
-                                      : 'outline'
-                                  }
-                                  colorPalette="blue"
-                                  onClick={() =>
-                                    toggleSetEditMode(exerciseIndex, setIndex)
-                                  }
-                                  aria-label="Toggle edit mode"
-                                >
-                                  <Edit size={14} />
-                                </IconButton>
+                                </HStack>
                                 <Button
-                                  size="sm"
-                                  colorPalette="green"
+                                  size="xs"
+                                  colorPalette="orange"
+                                  variant="ghost"
                                   onClick={() =>
-                                    completeSet(exerciseIndex, setIndex)
+                                    uncompleteSet(exerciseIndex, setIndex)
                                   }
-                                  flex="1"
+                                  title="Peru merkintä"
                                 >
-                                  <Check size={14} />
-                                  Merkitse valmiiksi
+                                  <X size={12} />
                                 </Button>
                               </HStack>
-                            </VStack>
-                          )}
-                        </Card.Body>
-                      </Card.Root>
+                            ) : (
+                              <Flex
+                                align={{ base: 'stretch', sm: 'center' }}
+                                direction={{ base: 'column', sm: 'row' }}
+                                gap={2}
+                                w="full"
+                              >
+                                <HStack
+                                  gap={3}
+                                  align="center"
+                                  flex="1"
+                                  minW={0}
+                                  flexWrap="wrap"
+                                >
+                                  <Text
+                                    fontWeight="semibold"
+                                    fontSize="sm"
+                                    whiteSpace="nowrap"
+                                  >
+                                    Sarja {setIndex + 1}
+                                  </Text>
+                                  {isSetInEditMode(exerciseIndex, setIndex) ? (
+                                    <HStack gap={2} flex="1" minW={0}>
+                                      <NumberInputRoot
+                                        size="sm"
+                                        value={set.reps?.toString() || ''}
+                                        onValueChange={({ value }) => {
+                                          if (value.trim() === '') return;
+                                          const n = parseInt(value, 10);
+                                          if (Number.isNaN(n)) return;
+                                          void updateSet(
+                                            exerciseIndex,
+                                            setIndex,
+                                            {
+                                              reps: n,
+                                            }
+                                          );
+                                        }}
+                                        min={1}
+                                        max={50}
+                                        clampValueOnBlur={false}
+                                        disabled={false}
+                                        flex="1"
+                                        minW="4.5rem"
+                                      >
+                                        <NumberInputField
+                                          textAlign="center"
+                                          aria-label="Toistot"
+                                        />
+                                      </NumberInputRoot>
+                                      <NumberInputRoot
+                                        size="sm"
+                                        value={
+                                          weightDraftBySet[
+                                            getSetEditKey(
+                                              exerciseIndex,
+                                              setIndex
+                                            )
+                                          ] ?? String(set.weight ?? 0)
+                                        }
+                                        onValueChange={({ value }) => {
+                                          const key = getSetEditKey(
+                                            exerciseIndex,
+                                            setIndex
+                                          );
+                                          setWeightDraftBySet(prev => ({
+                                            ...prev,
+                                            [key]: value,
+                                          }));
+                                          if (value.trim() === '') return;
+                                          const n = parseFloat(value);
+                                          if (Number.isNaN(n)) return;
+                                          void updateSet(
+                                            exerciseIndex,
+                                            setIndex,
+                                            {
+                                              weight: n,
+                                            }
+                                          );
+                                        }}
+                                        min={0}
+                                        max={500}
+                                        step={0.5}
+                                        clampValueOnBlur={false}
+                                        disabled={false}
+                                        flex="1"
+                                        minW="4.5rem"
+                                      >
+                                        <NumberInputField
+                                          textAlign="center"
+                                          aria-label="Paino kiloina"
+                                        />
+                                      </NumberInputRoot>
+                                    </HStack>
+                                  ) : (
+                                    <HStack
+                                      gap={4}
+                                      align="baseline"
+                                      flexWrap="wrap"
+                                    >
+                                      <HStack gap={1} align="baseline">
+                                        <Text fontSize="xs" color="gray.600">
+                                          Toistot
+                                        </Text>
+                                        <Text
+                                          fontSize="md"
+                                          fontWeight="semibold"
+                                        >
+                                          {set.reps || 0}
+                                        </Text>
+                                      </HStack>
+                                      <HStack gap={1} align="baseline">
+                                        <Text fontSize="xs" color="gray.600">
+                                          Paino
+                                        </Text>
+                                        <Text
+                                          fontSize="md"
+                                          fontWeight="semibold"
+                                        >
+                                          {set.weight || 0} kg
+                                        </Text>
+                                      </HStack>
+                                    </HStack>
+                                  )}
+                                </HStack>
+                                <HStack
+                                  gap={1.5}
+                                  w={{ base: 'full', sm: 'auto' }}
+                                  flexShrink={0}
+                                  align="center"
+                                  justify={{ base: 'stretch', sm: 'flex-end' }}
+                                >
+                                  <IconButton
+                                    size="sm"
+                                    variant={
+                                      isSetInEditMode(exerciseIndex, setIndex)
+                                        ? 'solid'
+                                        : 'outline'
+                                    }
+                                    colorPalette="blue"
+                                    onClick={() =>
+                                      toggleSetEditMode(exerciseIndex, setIndex)
+                                    }
+                                    aria-label="Muokkaa sarjaa"
+                                  >
+                                    <Edit size={14} />
+                                  </IconButton>
+                                  <Button
+                                    size="sm"
+                                    colorPalette="green"
+                                    onClick={() =>
+                                      completeSet(exerciseIndex, setIndex)
+                                    }
+                                    flex={{ base: 1 }}
+                                    minW={0}
+                                    rounded="md"
+                                    title="Merkitse valmiiksi"
+                                  >
+                                    <Check size={14} />
+                                    Valmis
+                                  </Button>
+                                </HStack>
+                              </Flex>
+                            )}
+                          </Card.Body>
+                        </Card.Root>
+                      </motion.div>
                     ))}
                   </VStack>
                 </Card.Body>
@@ -1878,7 +2013,15 @@ export default function WorkoutView({
         })}
 
         {currentWorkout.exercises.length === 0 && (
-          <Card.Root textAlign="center" p={8}>
+          <Card.Root
+            textAlign="center"
+            p={8}
+            bg={panelBg}
+            borderWidth="1px"
+            borderColor={homeBorder}
+            rounded="xl"
+            boxShadow="sm"
+          >
             <Card.Body>
               <VStack gap={4}>
                 <Text fontSize="lg" color="gray.600">
@@ -1997,52 +2140,10 @@ export default function WorkoutView({
           <DialogCloseTrigger />
           <DialogBody>
             <VStack gap={4} align="stretch">
-              {/* Video Player */}
-              <AspectRatio ratio={16 / 9}>
-                <Box bg="gray.100" borderRadius="md" position="relative">
-                  {selectedExerciseForVideo?.videoUrl ? (
-                    isYouTubeUrl(selectedExerciseForVideo.videoUrl) ? (
-                      // YouTube embed
-                      <iframe
-                        src={`https://www.youtube.com/embed/${getYouTubeVideoId(selectedExerciseForVideo.videoUrl)}`}
-                        title={selectedExerciseForVideo.name}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          borderRadius: '6px',
-                          border: 'none',
-                        }}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    ) : (
-                      // Direct video file
-                      <video
-                        src={selectedExerciseForVideo.videoUrl}
-                        controls
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          borderRadius: '6px',
-                        }}
-                      >
-                        Selaimesi ei tue videotoistoa.
-                      </video>
-                    )
-                  ) : (
-                    <Flex
-                      align="center"
-                      justify="center"
-                      direction="column"
-                      color="gray.500"
-                      h="100%"
-                    >
-                      <Icon as={Play} boxSize={12} mb={2} />
-                      <Text>Video tulossa pian</Text>
-                    </Flex>
-                  )}
-                </Box>
-              </AspectRatio>
+              <ExerciseVideoEmbed
+                videoUrl={selectedExerciseForVideo?.videoUrl}
+                title={selectedExerciseForVideo?.name ?? ''}
+              />
 
               {/* Exercise Details */}
               {selectedExerciseForVideo && (
@@ -2088,54 +2189,55 @@ export default function WorkoutView({
 
                   {selectedExerciseForVideo.equipment !== 'kehonpaino' &&
                     selectedExerciseForVideo.equipment !== 'ei välineitä' && (
-                    <Box>
-                      <Text fontWeight="semibold" mb={2}>
-                        Painohistoria:
-                      </Text>
-                      {exerciseVideoStats ? (
-                        <VStack gap={2} align="stretch">
-                          <HStack gap={4}>
-                            <Text fontSize="sm" color="gray.600">
-                              Viimeisin paino: {exerciseVideoStats.lastWeight} kg
-                            </Text>
-                            <Text fontSize="sm" color="gray.600">
-                              Enimmäispaino: {exerciseVideoStats.maxWeight} kg
-                            </Text>
-                          </HStack>
-                          {exerciseVideoProgress.length > 0 && (
-                            <Box>
-                              <Text fontSize="xs" color="gray.500" mb={1}>
-                                Viimeisimmät treenit:
-                              </Text>
-                              <VStack gap={1} align="stretch">
-                                {exerciseVideoProgress.map((p, i) => (
-                                  <HStack
-                                    key={i}
-                                    justify="space-between"
-                                    fontSize="sm"
-                                  >
-                                    <Text>
-                                      {p.date?.toDate?.()
-                                        ? new Date(
-                                            p.date.toDate()
-                                          ).toLocaleDateString('fi-FI')
-                                        : '-'}
-                                    </Text>
-                                    <Text fontWeight="medium">
-                                      {p.maxWeight} kg
-                                    </Text>
-                                  </HStack>
-                                ))}
-                              </VStack>
-                            </Box>
-                          )}
-                        </VStack>
-                      ) : (
-                        <Text fontSize="sm" color="gray.500">
-                          Ei painohistoriaa
+                      <Box>
+                        <Text fontWeight="semibold" mb={2}>
+                          Painohistoria:
                         </Text>
-                      )}
-                    </Box>
+                        {exerciseVideoStats ? (
+                          <VStack gap={2} align="stretch">
+                            <HStack gap={4}>
+                              <Text fontSize="sm" color="gray.600">
+                                Viimeisin paino: {exerciseVideoStats.lastWeight}{' '}
+                                kg
+                              </Text>
+                              <Text fontSize="sm" color="gray.600">
+                                Enimmäispaino: {exerciseVideoStats.maxWeight} kg
+                              </Text>
+                            </HStack>
+                            {exerciseVideoProgress.length > 0 && (
+                              <Box>
+                                <Text fontSize="xs" color="gray.500" mb={1}>
+                                  Viimeisimmät treenit:
+                                </Text>
+                                <VStack gap={1} align="stretch">
+                                  {exerciseVideoProgress.map((p, i) => (
+                                    <HStack
+                                      key={i}
+                                      justify="space-between"
+                                      fontSize="sm"
+                                    >
+                                      <Text>
+                                        {p.date?.toDate?.()
+                                          ? new Date(
+                                              p.date.toDate()
+                                            ).toLocaleDateString('fi-FI')
+                                          : '-'}
+                                      </Text>
+                                      <Text fontWeight="medium">
+                                        {p.maxWeight} kg
+                                      </Text>
+                                    </HStack>
+                                  ))}
+                                </VStack>
+                              </Box>
+                            )}
+                          </VStack>
+                        ) : (
+                          <Text fontSize="sm" color="gray.500">
+                            Ei painohistoriaa
+                          </Text>
+                        )}
+                      </Box>
                     )}
                 </VStack>
               )}

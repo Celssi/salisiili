@@ -43,10 +43,6 @@ export default function WorkoutProgramBuilder({
     notificationService.init(toaster);
   }, []);
 
-  useEffect(() => {
-    loadPrograms();
-  }, [user, weeklyFrequency]);
-
   const loadPrograms = async () => {
     if (!user?.email) return;
 
@@ -62,6 +58,13 @@ export default function WorkoutProgramBuilder({
       console.error('Error loading programs:', error);
     }
   };
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void loadPrograms();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [user, weeklyFrequency]);
 
   const activateProgram = async (program: WorkoutProgram) => {
     if (!user?.email) return;
@@ -104,9 +107,9 @@ export default function WorkoutProgramBuilder({
               Ei ohjelmia tälle treenitiheydelle.
             </Text>
             <Text fontSize="sm" lineHeight={1.4}>
-              Luo henkilökohtainen AI-ohjelma napsauttamalla "Luo AI-ohjelma"
-              -nappia. AI luo sinulle yksilöllisen ohjelman tavoitteidesi
-              perusteella.
+              Luo henkilökohtainen AI-ohjelma napsauttamalla &quot;Luo
+              AI-ohjelma&quot; -nappia. AI luo sinulle yksilöllisen ohjelman
+              tavoitteidesi perusteella.
             </Text>
           </Box>
         </Alert>

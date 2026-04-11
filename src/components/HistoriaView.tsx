@@ -3,7 +3,6 @@
 import {
   Box,
   Container,
-  Heading,
   VStack,
   HStack,
   Text,
@@ -11,17 +10,12 @@ import {
   Badge,
   IconButton,
   useDisclosure,
-  Button,
 } from '@chakra-ui/react';
+import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
 import {
-  DialogRoot,
-  DialogContent,
-  DialogHeader,
-  DialogBody,
-  DialogCloseTrigger,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
+  PageHeading,
+  PAGE_CONTAINER_PROPS,
+} from '@/components/ui/page-heading';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useRef } from 'react';
@@ -38,7 +32,9 @@ export default function HistoriaView() {
   const { user } = useAuth();
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expandedWorkoutId, setExpandedWorkoutId] = useState<string | null>(null);
+  const [expandedWorkoutId, setExpandedWorkoutId] = useState<string | null>(
+    null
+  );
   const [workoutToDelete, setWorkoutToDelete] = useState<Workout | null>(null);
   const {
     open: isDeleteOpen,
@@ -87,18 +83,13 @@ export default function HistoriaView() {
   };
 
   const toggleExpand = (workoutId: string) => {
-    setExpandedWorkoutId(prev =>
-      prev === workoutId ? null : workoutId
-    );
+    setExpandedWorkoutId(prev => (prev === workoutId ? null : workoutId));
   };
 
   return (
-    <Container maxW="4xl" py={8}>
+    <Container {...PAGE_CONTAINER_PROPS}>
       <VStack gap={6} align="stretch">
-        <HStack gap={3}>
-          <History size={28} color="#3182CE" />
-          <Heading size="lg">Historia</Heading>
-        </HStack>
+        <PageHeading icon={History}>Historia</PageHeading>
 
         <Text color="gray.600" fontSize="sm">
           Kaikki treenisi aikajärjestyksessä. Uusimmat ensin.
@@ -109,7 +100,11 @@ export default function HistoriaView() {
         ) : workouts.length === 0 ? (
           <Card.Root>
             <Card.Body py={12} textAlign="center">
-              <History size={48} color="gray.300" style={{ margin: '0 auto 16px' }} />
+              <History
+                size={48}
+                color="gray.300"
+                style={{ margin: '0 auto 16px' }}
+              />
               <Text color="gray.500">Ei vielä treenejä</Text>
               <Text fontSize="sm" color="gray.400" mt={2}>
                 Aloita treenaus Treeni-välilehdeltä
@@ -152,9 +147,7 @@ export default function HistoriaView() {
                       </HStack>
                       <HStack gap={2} flexShrink={0}>
                         <Badge
-                          colorPalette={
-                            workout.completed ? 'green' : 'yellow'
-                          }
+                          colorPalette={workout.completed ? 'green' : 'yellow'}
                           size="sm"
                         >
                           {workout.completed ? 'Valmis' : 'Kesken'}
@@ -173,9 +166,7 @@ export default function HistoriaView() {
 
                     <HStack gap={4} fontSize="xs" color="gray.600">
                       <Text>{workout.exercises.length} liikettä</Text>
-                      {workout.duration && (
-                        <Text>{workout.duration} min</Text>
-                      )}
+                      {workout.duration && <Text>{workout.duration} min</Text>}
                       <Text>
                         {workout.exercises.reduce(
                           (total, ex) =>
@@ -215,42 +206,25 @@ export default function HistoriaView() {
         )}
       </VStack>
 
-      {/* Delete Confirmation Dialog */}
-      <DialogRoot
+      <DestructiveConfirmDialog
         open={isDeleteOpen}
         onOpenChange={({ open }) => !open && onDeleteClose()}
+        title="Poista treeni"
+        cancelRef={cancelRef}
+        onCancel={onDeleteClose}
+        onConfirm={confirmDeleteWorkout}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle fontSize="lg" fontWeight="bold">
-              Poista treeni
-            </DialogTitle>
-            <DialogCloseTrigger />
-          </DialogHeader>
-
-          <DialogBody>
-            Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
-            peruuttaa.
-            {workoutToDelete && (
-              <Text mt={2} fontSize="sm" color="gray.600">
-                Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
-                {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
-                  locale: fi,
-                })}
-              </Text>
-            )}
-          </DialogBody>
-
-          <DialogFooter>
-            <Button ref={cancelRef} variant="ghost" onClick={onDeleteClose}>
-              Peruuta
-            </Button>
-            <Button colorPalette="red" onClick={confirmDeleteWorkout} ml={3}>
-              Poista
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </DialogRoot>
+        Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
+        peruuttaa.
+        {workoutToDelete && (
+          <Text mt={2} fontSize="sm" color="gray.600">
+            Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
+            {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
+              locale: fi,
+            })}
+          </Text>
+        )}
+      </DestructiveConfirmDialog>
     </Container>
   );
 }

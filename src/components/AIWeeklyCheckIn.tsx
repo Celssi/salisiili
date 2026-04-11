@@ -27,6 +27,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
+import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { useState, useEffect } from 'react';
 import {
   MessageCircle,
@@ -45,6 +46,12 @@ import {
 import { UserGoals } from '@/lib/vertexai';
 import { getUser, getActiveWorkoutProgram } from '@/lib/firestore';
 import { User } from '@/types';
+import type {
+  WeeklyCheckInAIResponse,
+  WeeklyCheckInWeightAdjustment,
+  WeeklyCheckInSetRepAdjustment,
+  WeeklyCheckInExerciseChange,
+} from '@/types/ai';
 
 interface AIWeeklyCheckInProps {
   onCheckInComplete: () => void;
@@ -58,7 +65,8 @@ export default function AIWeeklyCheckIn({
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState(1);
-  const [recommendations, setRecommendations] = useState<any>(null);
+  const [recommendations, setRecommendations] =
+    useState<WeeklyCheckInAIResponse | null>(null);
 
   const [checkInAnswers, setCheckInAnswers] = useState<WeeklyCheckInQuestions>({
     difficultyRating: 5,
@@ -171,7 +179,7 @@ export default function AIWeeklyCheckIn({
       );
 
       if (result.success) {
-        setRecommendations(result.recommendations);
+        setRecommendations(result.recommendations ?? null);
         setStep(4); // Move to recommendations step
 
         notificationService.checkInComplete();
@@ -439,7 +447,8 @@ export default function AIWeeklyCheckIn({
             </Text>
           </Alert>
 
-          {recommendations.recommendations?.weightAdjustments?.length > 0 && (
+          {(recommendations.recommendations?.weightAdjustments?.length ?? 0) >
+            0 && (
             <Card.Root>
               <Card.Header>
                 <HStack>
@@ -449,8 +458,8 @@ export default function AIWeeklyCheckIn({
               </Card.Header>
               <Card.Body>
                 <VStack gap={2} align="stretch">
-                  {recommendations.recommendations.weightAdjustments.map(
-                    (adj: any, index: number) => (
+                  {recommendations.recommendations?.weightAdjustments?.map(
+                    (adj: WeeklyCheckInWeightAdjustment, index: number) => (
                       <Box key={index}>
                         <HStack>
                           <CheckCircle size={16} color="green" />
@@ -470,7 +479,8 @@ export default function AIWeeklyCheckIn({
             </Card.Root>
           )}
 
-          {recommendations.recommendations?.setRepAdjustments?.length > 0 && (
+          {(recommendations.recommendations?.setRepAdjustments?.length ?? 0) >
+            0 && (
             <Card.Root>
               <Card.Header>
                 <HStack>
@@ -480,8 +490,8 @@ export default function AIWeeklyCheckIn({
               </Card.Header>
               <Card.Body>
                 <VStack gap={2} align="stretch">
-                  {recommendations.recommendations.setRepAdjustments.map(
-                    (adj: any, index: number) => (
+                  {recommendations.recommendations?.setRepAdjustments?.map(
+                    (adj: WeeklyCheckInSetRepAdjustment, index: number) => (
                       <Box key={index}>
                         <HStack>
                           <CheckCircle size={16} color="blue" />
@@ -502,7 +512,8 @@ export default function AIWeeklyCheckIn({
             </Card.Root>
           )}
 
-          {recommendations.recommendations?.exerciseChanges?.length > 0 && (
+          {(recommendations.recommendations?.exerciseChanges?.length ?? 0) >
+            0 && (
             <Card.Root>
               <Card.Header>
                 <HStack>
@@ -512,8 +523,8 @@ export default function AIWeeklyCheckIn({
               </Card.Header>
               <Card.Body>
                 <VStack gap={2} align="stretch">
-                  {recommendations.recommendations.exerciseChanges.map(
-                    (change: any, index: number) => (
+                  {recommendations.recommendations?.exerciseChanges?.map(
+                    (change: WeeklyCheckInExerciseChange, index: number) => (
                       <Box key={index}>
                         <HStack>
                           <CheckCircle size={16} color="purple" />
@@ -561,7 +572,7 @@ export default function AIWeeklyCheckIn({
       <Card.Root borderColor="blue.300" borderWidth={2}>
         <Card.Header>
           <HStack>
-            <MessageCircle size={24} color="#3182CE" />
+            <MessageCircle size={24} color={BRAND_THEME_COLOR} />
             <Heading size="md">AI-tarkistus</Heading>
           </HStack>
         </Card.Header>

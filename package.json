@@ -9,6 +9,7 @@
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "lint": "eslint .",
     "update-cache": "node scripts/update-cache-version.js salisiili",
     "sync-firestore-rules": "node scripts/sync-firestore-rules.js"
   },
@@ -20,6 +21,7 @@
     "date-fns": "^4.1.0",
     "firebase": "^12.6.0",
     "firebase-admin": "^13.6.1",
+    "framer-motion": "^12.38.0",
     "lucide-react": "^0.556.0",
     "next": "16.0.8",
     "next-themes": "^0.4.6",
@@ -30,9 +32,13 @@
     "typescript": "^5"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.5",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "baseline-browser-mapping": "^2.10.17",
+    "eslint": "^9.39.4",
+    "eslint-config-next": "^16.2.3",
     "prettier": "^3.7.4"
   }
 }

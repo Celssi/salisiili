@@ -2,7 +2,6 @@
 
 import {
   Box,
-  Button,
   Container,
   Heading,
   VStack,
@@ -13,8 +12,16 @@ import {
   Badge,
   IconButton,
   useDisclosure,
+  useBreakpointValue,
 } from '@chakra-ui/react';
+import { motion } from 'framer-motion';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useColorModeValue } from '@/components/ui/color-mode';
+import {
+  PageHeading,
+  PAGE_CONTAINER_PROPS,
+} from '@/components/ui/page-heading';
 import {
   DialogRoot,
   DialogContent,
@@ -24,6 +31,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
 import { Separator } from '@chakra-ui/react';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
@@ -77,21 +85,16 @@ export default function CalendarView() {
     notificationService.init(toaster);
   }, []);
 
-  const cardBg = useColorModeValue('white', 'gray.800');
+  const cardBg = useColorModeValue('bg.panel', 'gray.800');
   const borderColor = useColorModeValue('gray.200', 'gray.600');
-  const todayBg = useColorModeValue('blue.100', 'blue.800');
-  const workoutBg = useColorModeValue('green.100', 'green.800');
-
-  useEffect(() => {
-    loadWorkouts();
-  }, [user, currentDate, viewMode]);
-
-  useEffect(() => {
-    // Update currentDate when year changes
-    const newDate = new Date(currentDate);
-    newDate.setFullYear(currentYear);
-    setCurrentDate(newDate);
-  }, [currentYear]);
+  const mutedFg = useColorModeValue('gray.600', 'gray.300');
+  const workoutAccentFg = useColorModeValue('green.600', 'green.400');
+  const isMdUp = useBreakpointValue({ base: false, md: true });
+  const gridTransition = useMotionSafeTransition(motionTransition.fast);
+  const calendarGridKey =
+    viewMode === 'year'
+      ? `y-${currentYear}`
+      : `${viewMode}-${format(currentDate, 'yyyy-MM')}`;
 
   const loadWorkouts = async () => {
     if (!user?.email) return;
@@ -121,6 +124,21 @@ export default function CalendarView() {
       console.error('Error loading workouts:', error);
     }
   };
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void loadWorkouts();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [user, currentDate, viewMode, currentYear]);
+
+  useEffect(() => {
+    // Update currentDate when year changes
+    const newDate = new Date(currentDate);
+    newDate.setFullYear(currentYear);
+    setCurrentDate(newDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to calendar year control, not full currentDate
+  }, [currentYear]);
 
   const getDaysToShow = () => {
     if (viewMode === 'month') {
@@ -234,81 +252,80 @@ export default function CalendarView() {
   const days = getDaysToShow();
 
   return (
-    <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 4, md: 6 }}>
+    <Container {...PAGE_CONTAINER_PROPS}>
       <VStack gap={6} align="stretch">
         <VStack gap={4} align="stretch">
-          <Heading
-            size={{ base: 'md', md: 'lg' }}
-            textAlign={{ base: 'center', md: 'left' }}
-          >
-            Treenikalenteri
-          </Heading>
-          <HStack justify="center">
-            <HStack gap={2}>
-              <Button
-                size="sm"
-                variant={viewMode === 'month' ? 'solid' : 'outline'}
-                colorPalette="blue"
-                onClick={() => setViewMode('month')}
-              >
-                Kuukausi
-              </Button>
-              <Button
-                size="sm"
-                variant={viewMode === 'week' ? 'solid' : 'outline'}
-                colorPalette="blue"
-                onClick={() => setViewMode('week')}
-              >
-                Viikko
-              </Button>
-              <Button
-                size="sm"
-                variant={viewMode === 'year' ? 'solid' : 'outline'}
-                colorPalette="blue"
-                onClick={() => setViewMode('year')}
-              >
-                Vuosi
-              </Button>
-            </HStack>
+          <PageHeading icon={Calendar}>Treenikalenteri</PageHeading>
+          <HStack justify="center" w="full" overflowX="auto" py={1}>
+            <SegmentedControl
+              size="sm"
+              colorPalette="blue"
+              items={[
+                { value: 'month', label: 'Kuukausi' },
+                { value: 'week', label: 'Viikko' },
+                { value: 'year', label: 'Vuosi' },
+              ]}
+              value={viewMode}
+              onValueChange={e => {
+                const v = e.value;
+                if (v === 'month' || v === 'week' || v === 'year') {
+                  setViewMode(v);
+                }
+              }}
+            />
           </HStack>
 
-          {/* Year Selector */}
-          <HStack justify="center" gap={4}>
-            <Text fontSize="sm" color="gray.600">
-              Vuosi:
-            </Text>
-            <HStack gap={2}>
-              <IconButton
-                onClick={() => navigateYear('prev')}
-                aria-label="Edellinen vuosi"
-                variant="ghost"
-                size="sm"
-              >
-                <ChevronLeft size={14} />
-              </IconButton>
-              <Text fontWeight="semibold" minW="50px" textAlign="center">
-                {currentYear}
+          {/* Vuosivalitsin vain vuosinäkymässä; viikko/kuukausi käyttää kortin nuolia */}
+          {viewMode === 'year' && (
+            <HStack justify="center" gap={4}>
+              <Text fontSize="sm" color={mutedFg}>
+                Vuosi:
               </Text>
-              <IconButton
-                onClick={() => navigateYear('next')}
-                aria-label="Seuraava vuosi"
-                variant="ghost"
-                size="sm"
-              >
-                <ChevronRight size={14} />
-              </IconButton>
+              <HStack gap={2}>
+                <IconButton
+                  onClick={() => navigateYear('prev')}
+                  aria-label="Edellinen vuosi"
+                  variant="ghost"
+                  size="sm"
+                >
+                  <ChevronLeft size={14} />
+                </IconButton>
+                <Text fontWeight="semibold" minW="50px" textAlign="center">
+                  {currentYear}
+                </Text>
+                <IconButton
+                  onClick={() => navigateYear('next')}
+                  aria-label="Seuraava vuosi"
+                  variant="ghost"
+                  size="sm"
+                >
+                  <ChevronRight size={14} />
+                </IconButton>
+              </HStack>
             </HStack>
-          </HStack>
+          )}
         </VStack>
 
-        <Card.Root>
+        <Card.Root
+          bg={cardBg}
+          boxShadow="sm"
+          rounded="xl"
+          borderWidth="1px"
+          borderColor={borderColor}
+        >
           <Card.Body>
             <VStack gap={4}>
               {/* Navigation */}
               <HStack justify="space-between" w="full" align="center">
                 <IconButton
                   onClick={() => navigateMonth('prev')}
-                  aria-label="Previous"
+                  aria-label={
+                    viewMode === 'year'
+                      ? 'Edellinen vuosi'
+                      : viewMode === 'month'
+                        ? 'Edellinen kuukausi'
+                        : 'Edellinen viikko'
+                  }
                   variant="ghost"
                   size={{ base: 'sm', md: 'md' }}
                 >
@@ -328,7 +345,13 @@ export default function CalendarView() {
                 </Heading>
                 <IconButton
                   onClick={() => navigateMonth('next')}
-                  aria-label="Next"
+                  aria-label={
+                    viewMode === 'year'
+                      ? 'Seuraava vuosi'
+                      : viewMode === 'month'
+                        ? 'Seuraava kuukausi'
+                        : 'Seuraava viikko'
+                  }
                   variant="ghost"
                   size={{ base: 'sm', md: 'md' }}
                 >
@@ -336,216 +359,112 @@ export default function CalendarView() {
                 </IconButton>
               </HStack>
 
-              {viewMode === 'year' ? (
-                /* Year View - 12 Month Grid */
-                <SimpleGrid
-                  columns={{ base: 2, md: 3, lg: 4 }}
-                  gap={{ base: 3, md: 4 }}
-                  w="full"
-                >
-                  {Array.from({ length: 12 }, (_, index) => {
-                    const monthWorkouts = getWorkoutsForMonth(
-                      index,
-                      currentYear
-                    );
-                    const hasWorkouts = monthWorkouts.length > 0;
-                    const monthName = format(
-                      new Date(currentYear, index, 1),
-                      'MMMM',
-                      { locale: fi }
-                    );
-                    const isCurrentMonth =
-                      index === new Date().getMonth() &&
-                      currentYear === new Date().getFullYear();
-
-                    return (
-                      <Card.Root
-                        key={index}
-                        variant="outline"
-                        h={{ base: '100px', md: '120px' }}
-                        cursor="pointer"
-                        onClick={() => handleMonthClick(index)}
-                        bg={
-                          isCurrentMonth
-                            ? todayBg
-                            : hasWorkouts
-                              ? workoutBg
-                              : cardBg
-                        }
-                        borderColor={
-                          isCurrentMonth
-                            ? 'blue.300'
-                            : hasWorkouts
-                              ? 'green.300'
-                              : borderColor
-                        }
-                        _hover={{ transform: 'scale(1.05)' }}
-                        transition="all 0.2s"
-                      >
-                        <Card.Body p={{ base: 3, md: 4 }}>
-                          <VStack
-                            gap={{ base: 2, md: 3 }}
-                            align="center"
-                            h="full"
-                            justify="center"
-                          >
-                            <Text
-                              fontSize={{ base: 'md', md: 'lg' }}
-                              fontWeight={isCurrentMonth ? 'bold' : 'semibold'}
-                              textAlign="center"
-                              lineHeight="1.2"
-                            >
-                              {monthName}
-                            </Text>
-
-                            {hasWorkouts && (
-                              <VStack gap={1}>
-                                <Badge
-                                  colorPalette="green"
-                                  size={{ base: 'sm', md: 'md' }}
-                                  fontSize={{ base: 'xs', md: 'sm' }}
-                                >
-                                  {monthWorkouts.length} treeniä
-                                </Badge>
-                                <Text
-                                  fontSize={{ base: 'xs', md: 'sm' }}
-                                  color="gray.600"
-                                  textAlign="center"
-                                >
-                                  {monthWorkouts.reduce(
-                                    (total, w) => total + w.exercises.length,
-                                    0
-                                  )}{' '}
-                                  liikettä
-                                </Text>
-                              </VStack>
-                            )}
-
-                            {!hasWorkouts && (
-                              <Text
-                                fontSize={{ base: 'xs', md: 'sm' }}
-                                color="gray.500"
-                                textAlign="center"
-                              >
-                                Ei treenejä
-                              </Text>
-                            )}
-                          </VStack>
-                        </Card.Body>
-                      </Card.Root>
-                    );
-                  })}
-                </SimpleGrid>
-              ) : (
-                <>
-                  {/* Weekday headers */}
-                  <SimpleGrid columns={7} gap={{ base: 1, md: 2 }} w="full">
-                    {['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'].map(day => (
-                      <Text
-                        key={day}
-                        textAlign="center"
-                        fontWeight="semibold"
-                        fontSize={{ base: 'xs', md: 'sm' }}
-                        color="gray.600"
-                      >
-                        {day}
-                      </Text>
-                    ))}
-                  </SimpleGrid>
-
-                  {/* Calendar Grid */}
-                  <SimpleGrid columns={7} gap={{ base: 1, md: 2 }} w="full">
-                    {days.map(day => {
-                      const dayWorkouts = getWorkoutsForDate(day);
-                      const hasWorkouts = dayWorkouts.length > 0;
+              <motion.div
+                key={calendarGridKey}
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={gridTransition}
+                style={{ width: '100%' }}
+              >
+                {viewMode === 'year' ? (
+                  <SimpleGrid
+                    columns={{ base: 2, md: 3, lg: 4 }}
+                    gap={{ base: 3, md: 4 }}
+                    w="full"
+                  >
+                    {Array.from({ length: 12 }, (_, index) => {
+                      const monthWorkouts = getWorkoutsForMonth(
+                        index,
+                        currentYear
+                      );
+                      const hasWorkouts = monthWorkouts.length > 0;
+                      const monthName = format(
+                        new Date(currentYear, index, 1),
+                        'MMMM',
+                        { locale: fi }
+                      );
                       const isCurrentMonth =
-                        viewMode === 'week' ||
-                        day.getMonth() === currentDate.getMonth();
+                        index === new Date().getMonth() &&
+                        currentYear === new Date().getFullYear();
 
                       return (
                         <Card.Root
-                          key={day.toString()}
+                          key={index}
                           variant="outline"
-                          h={{ base: '60px', md: '100px' }}
-                          cursor={hasWorkouts ? 'pointer' : 'default'}
-                          onClick={() => handleDateClick(day)}
-                          bg={
-                            isToday(day)
-                              ? todayBg
-                              : hasWorkouts
-                                ? workoutBg
-                                : cardBg
-                          }
+                          h={{ base: '100px', md: '120px' }}
+                          cursor="pointer"
+                          onClick={() => handleMonthClick(index)}
+                          bg={cardBg}
                           borderColor={
-                            isToday(day)
-                              ? 'blue.300'
-                              : hasWorkouts
-                                ? 'green.300'
-                                : borderColor
+                            isCurrentMonth ? 'blue.400' : borderColor
                           }
-                          opacity={isCurrentMonth ? 1 : 0.4}
-                          _hover={
-                            hasWorkouts ? { transform: 'scale(1.02)' } : {}
-                          }
-                          transition="all 0.2s"
+                          borderWidth={isCurrentMonth ? '2px' : '1px'}
                           position="relative"
                           overflow="hidden"
+                          boxShadow="xs"
+                          _hover={{ transform: 'scale(1.02)' }}
+                          transition="transform 0.2s ease"
                         >
-                          <Card.Body p={{ base: 1, md: 2 }}>
+                          {hasWorkouts && (
+                            <Box
+                              position="absolute"
+                              bottom={0}
+                              left={0}
+                              right={0}
+                              h="3px"
+                              bg="green.500"
+                              borderRadius="sm"
+                            />
+                          )}
+                          <Card.Body p={{ base: 3, md: 4 }}>
                             <VStack
-                              gap={{ base: 0, md: 1 }}
-                              align="start"
+                              gap={{ base: 2, md: 3 }}
+                              align="center"
                               h="full"
+                              justify="center"
                             >
                               <Text
-                                fontSize={{ base: 'xs', md: 'sm' }}
-                                fontWeight={isToday(day) ? 'bold' : 'normal'}
-                                color={isCurrentMonth ? 'inherit' : 'gray.500'}
-                                lineHeight="1"
+                                fontSize={{ base: 'md', md: 'lg' }}
+                                fontWeight={
+                                  isCurrentMonth ? 'bold' : 'semibold'
+                                }
+                                textAlign="center"
+                                lineHeight="1.2"
                               >
-                                {format(day, 'd')}
+                                {monthName}
                               </Text>
 
                               {hasWorkouts && (
-                                <>
-                                  {/* Mobile: Show just a dot indicator */}
-                                  <Box
-                                    display={{ base: 'block', md: 'none' }}
-                                    w="6px"
-                                    h="6px"
-                                    bg="green.500"
-                                    borderRadius="full"
-                                    position="absolute"
-                                    bottom="2px"
-                                    right="2px"
-                                  />
-
-                                  {/* Desktop: Show detailed badges */}
-                                  <VStack
-                                    gap={1}
-                                    align="start"
-                                    flex={1}
-                                    display={{ base: 'none', md: 'flex' }}
+                                <VStack gap={1}>
+                                  <Badge
+                                    colorPalette="green"
+                                    variant="subtle"
+                                    size={{ base: 'sm', md: 'md' }}
                                   >
-                                    {dayWorkouts.slice(0, 2).map(workout => (
-                                      <Badge
-                                        key={workout.id}
-                                        size="xs"
-                                        colorPalette="green"
-                                        fontSize="9px"
-                                        maxW="full"
-                                        truncate
-                                      >
-                                        {workout.exercises.length} liikettä
-                                      </Badge>
-                                    ))}
-                                    {dayWorkouts.length > 2 && (
-                                      <Text fontSize="9px" color="green.600">
-                                        +{dayWorkouts.length - 2} lisää
-                                      </Text>
-                                    )}
-                                  </VStack>
-                                </>
+                                    {monthWorkouts.length} treeniä
+                                  </Badge>
+                                  <Text
+                                    fontSize={{ base: 'xs', md: 'sm' }}
+                                    color={mutedFg}
+                                    textAlign="center"
+                                  >
+                                    {monthWorkouts.reduce(
+                                      (total, w) => total + w.exercises.length,
+                                      0
+                                    )}{' '}
+                                    liikettä
+                                  </Text>
+                                </VStack>
+                              )}
+
+                              {!hasWorkouts && (
+                                <Text
+                                  fontSize={{ base: 'xs', md: 'sm' }}
+                                  color={mutedFg}
+                                  textAlign="center"
+                                >
+                                  Ei treenejä
+                                </Text>
                               )}
                             </VStack>
                           </Card.Body>
@@ -553,29 +472,172 @@ export default function CalendarView() {
                       );
                     })}
                   </SimpleGrid>
-                </>
-              )}
+                ) : (
+                  <>
+                    <SimpleGrid columns={7} gap={{ base: 1, md: 2 }} w="full">
+                      {['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'].map(day => (
+                        <Text
+                          key={day}
+                          textAlign="center"
+                          fontWeight="bold"
+                          fontSize={{ base: 'sm', md: 'md' }}
+                          color={mutedFg}
+                        >
+                          {day}
+                        </Text>
+                      ))}
+                    </SimpleGrid>
+
+                    <motion.div
+                      variants={{
+                        hidden: {},
+                        show: {
+                          transition: {
+                            staggerChildren: isMdUp ? 0.02 : 0,
+                            delayChildren: isMdUp ? 0.03 : 0,
+                          },
+                        },
+                      }}
+                      initial="hidden"
+                      animate="show"
+                      style={{ width: '100%' }}
+                    >
+                      <SimpleGrid columns={7} gap={{ base: 1, md: 2 }} w="full">
+                        {days.map(day => {
+                          const dayWorkouts = getWorkoutsForDate(day);
+                          const hasWorkouts = dayWorkouts.length > 0;
+                          const today = isToday(day);
+                          const isCurrentMonth =
+                            viewMode === 'week' ||
+                            day.getMonth() === currentDate.getMonth();
+                          const dotCount = Math.min(dayWorkouts.length, 3);
+
+                          return (
+                            <motion.div
+                              key={day.toISOString()}
+                              variants={{
+                                hidden: {
+                                  opacity: isMdUp ? 0 : 1,
+                                  y: isMdUp ? 6 : 0,
+                                },
+                                show: {
+                                  opacity: 1,
+                                  y: 0,
+                                  transition: { duration: isMdUp ? 0.16 : 0 },
+                                },
+                              }}
+                              style={{ minWidth: 0 }}
+                            >
+                              <Card.Root
+                                variant="outline"
+                                h={{ base: '68px', md: '108px' }}
+                                cursor={hasWorkouts ? 'pointer' : 'default'}
+                                onClick={() => handleDateClick(day)}
+                                bg={cardBg}
+                                borderColor={today ? 'blue.500' : borderColor}
+                                borderWidth={today ? '2px' : '1px'}
+                                opacity={isCurrentMonth ? 1 : 0.45}
+                                _hover={
+                                  hasWorkouts
+                                    ? { transform: 'scale(1.02)' }
+                                    : {}
+                                }
+                                transition="transform 0.2s ease"
+                                position="relative"
+                                overflow="hidden"
+                                boxShadow="xs"
+                              >
+                                <Card.Body
+                                  p={{ base: 1.5, md: 2 }}
+                                  display="flex"
+                                  flexDirection="column"
+                                  h="full"
+                                >
+                                  <Text
+                                    fontSize={{ base: 'sm', md: 'md' }}
+                                    fontWeight={today ? 'bold' : 'semibold'}
+                                    color={isCurrentMonth ? 'inherit' : mutedFg}
+                                    lineHeight="1.1"
+                                  >
+                                    {format(day, 'd')}
+                                  </Text>
+                                  {hasWorkouts && (
+                                    <Text
+                                      display={{ base: 'none', md: 'block' }}
+                                      fontSize="xs"
+                                      color={workoutAccentFg}
+                                      fontWeight="medium"
+                                      mt={1}
+                                      lineClamp={1}
+                                    >
+                                      {dayWorkouts.length}{' '}
+                                      {dayWorkouts.length === 1
+                                        ? 'treeni'
+                                        : 'treeniä'}
+                                    </Text>
+                                  )}
+                                  {hasWorkouts && (
+                                    <HStack
+                                      gap={1}
+                                      justify="center"
+                                      position="absolute"
+                                      bottom="6px"
+                                      left={0}
+                                      right={0}
+                                      px={1}
+                                    >
+                                      {Array.from({ length: dotCount }).map(
+                                        (_, i) => (
+                                          <Box
+                                            key={i}
+                                            w={{ base: '7px', md: '8px' }}
+                                            h={{ base: '7px', md: '8px' }}
+                                            bg="green.500"
+                                            borderRadius="full"
+                                            flexShrink={0}
+                                          />
+                                        )
+                                      )}
+                                    </HStack>
+                                  )}
+                                </Card.Body>
+                              </Card.Root>
+                            </motion.div>
+                          );
+                        })}
+                      </SimpleGrid>
+                    </motion.div>
+                  </>
+                )}
+              </motion.div>
             </VStack>
           </Card.Body>
         </Card.Root>
 
         {/* Quick Stats */}
         <SimpleGrid columns={{ base: 2, md: 4 }} gap={{ base: 3, md: 4 }}>
-          <Card.Root>
-            <Card.Body textAlign="center" py={{ base: 4, md: 6 }}>
-              <VStack gap={{ base: 1, md: 2 }}>
-                <Box display={{ base: 'block', md: 'none' }}>
-                  <Calendar size={20} />
+          <Card.Root
+            bg={cardBg}
+            boxShadow="sm"
+            rounded="xl"
+            borderWidth="1px"
+            borderColor={borderColor}
+          >
+            <Card.Body py={{ base: 4, md: 6 }} px={3}>
+              <VStack gap={2} align="center" w="full" textAlign="center">
+                <Box color="blue.500">
+                  <Calendar size={22} />
                 </Box>
-                <Box display={{ base: 'none', md: 'block' }}>
-                  <Calendar size={24} />
-                </Box>
-                <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight="bold">
+                <Text
+                  fontSize={{ base: '2xl', md: '3xl' }}
+                  fontWeight="bold"
+                  lineHeight="shorter"
+                >
                   {workouts.length}
                 </Text>
                 <Text
                   fontSize={{ base: 'xs', md: 'sm' }}
-                  color="gray.600"
+                  color={mutedFg}
                   lineClamp={2}
                 >
                   Treeniä{' '}
@@ -589,21 +651,28 @@ export default function CalendarView() {
             </Card.Body>
           </Card.Root>
 
-          <Card.Root>
-            <Card.Body textAlign="center" py={{ base: 4, md: 6 }}>
-              <VStack gap={{ base: 1, md: 2 }}>
-                <Box display={{ base: 'block', md: 'none' }}>
-                  <Weight size={20} />
+          <Card.Root
+            bg={cardBg}
+            boxShadow="sm"
+            rounded="xl"
+            borderWidth="1px"
+            borderColor={borderColor}
+          >
+            <Card.Body py={{ base: 4, md: 6 }} px={3}>
+              <VStack gap={2} align="center" w="full" textAlign="center">
+                <Box color="blue.500">
+                  <Weight size={22} />
                 </Box>
-                <Box display={{ base: 'none', md: 'block' }}>
-                  <Weight size={24} />
-                </Box>
-                <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight="bold">
+                <Text
+                  fontSize={{ base: '2xl', md: '3xl' }}
+                  fontWeight="bold"
+                  lineHeight="shorter"
+                >
                   {workouts.reduce((total, w) => total + w.exercises.length, 0)}
                 </Text>
                 <Text
                   fontSize={{ base: 'xs', md: 'sm' }}
-                  color="gray.600"
+                  color={mutedFg}
                   lineClamp={2}
                 >
                   Liikettä yhteensä
@@ -612,16 +681,23 @@ export default function CalendarView() {
             </Card.Body>
           </Card.Root>
 
-          <Card.Root>
-            <Card.Body textAlign="center" py={{ base: 4, md: 6 }}>
-              <VStack gap={{ base: 1, md: 2 }}>
-                <Box display={{ base: 'block', md: 'none' }}>
-                  <Clock size={20} />
+          <Card.Root
+            bg={cardBg}
+            boxShadow="sm"
+            rounded="xl"
+            borderWidth="1px"
+            borderColor={borderColor}
+          >
+            <Card.Body py={{ base: 4, md: 6 }} px={3}>
+              <VStack gap={2} align="center" w="full" textAlign="center">
+                <Box color="blue.500">
+                  <Clock size={22} />
                 </Box>
-                <Box display={{ base: 'none', md: 'block' }}>
-                  <Clock size={24} />
-                </Box>
-                <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight="bold">
+                <Text
+                  fontSize={{ base: '2xl', md: '3xl' }}
+                  fontWeight="bold"
+                  lineHeight="shorter"
+                >
                   {Math.round(
                     workouts.reduce(
                       (total, w) => total + (w.duration || 0),
@@ -631,7 +707,7 @@ export default function CalendarView() {
                 </Text>
                 <Text
                   fontSize={{ base: 'xs', md: 'sm' }}
-                  color="gray.600"
+                  color={mutedFg}
                   lineClamp={2}
                 >
                   Min / treeni
@@ -640,11 +716,23 @@ export default function CalendarView() {
             </Card.Body>
           </Card.Root>
 
-          <Card.Root>
-            <Card.Body textAlign="center" py={{ base: 4, md: 6 }}>
-              <VStack gap={{ base: 1, md: 2 }}>
-                <Text fontSize={{ base: 'xl', md: '2xl' }}>💪</Text>
-                <Text fontSize={{ base: 'xl', md: '2xl' }} fontWeight="bold">
+          <Card.Root
+            bg={cardBg}
+            boxShadow="sm"
+            rounded="xl"
+            borderWidth="1px"
+            borderColor={borderColor}
+          >
+            <Card.Body py={{ base: 4, md: 6 }} px={3}>
+              <VStack gap={2} align="center" w="full" textAlign="center">
+                <Text fontSize="2xl" lineHeight="1">
+                  💪
+                </Text>
+                <Text
+                  fontSize={{ base: '2xl', md: '3xl' }}
+                  fontWeight="bold"
+                  lineHeight="shorter"
+                >
                   {workouts.reduce(
                     (total, w) =>
                       total +
@@ -658,7 +746,7 @@ export default function CalendarView() {
                 </Text>
                 <Text
                   fontSize={{ base: 'xs', md: 'sm' }}
-                  color="gray.600"
+                  color={mutedFg}
                   lineClamp={2}
                 >
                   Sarjaa yhteensä
@@ -830,42 +918,25 @@ export default function CalendarView() {
         </DialogContent>
       </DialogRoot>
 
-      {/* Delete Confirmation Dialog */}
-      <DialogRoot
+      <DestructiveConfirmDialog
         open={isDeleteOpen}
         onOpenChange={({ open }) => !open && onDeleteClose()}
+        title="Poista treeni"
+        cancelRef={cancelRef}
+        onCancel={onDeleteClose}
+        onConfirm={confirmDeleteWorkout}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle fontSize="lg" fontWeight="bold">
-              Poista treeni
-            </DialogTitle>
-            <DialogCloseTrigger />
-          </DialogHeader>
-
-          <DialogBody>
-            Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
-            peruuttaa.
-            {workoutToDelete && (
-              <Text mt={2} fontSize="sm" color="gray.600">
-                Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
-                {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
-                  locale: fi,
-                })}
-              </Text>
-            )}
-          </DialogBody>
-
-          <DialogFooter>
-            <Button ref={cancelRef} variant="ghost" onClick={onDeleteClose}>
-              Peruuta
-            </Button>
-            <Button colorPalette="red" onClick={confirmDeleteWorkout} ml={3}>
-              Poista
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </DialogRoot>
+        Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
+        peruuttaa.
+        {workoutToDelete && (
+          <Text mt={2} fontSize="sm" color="gray.600">
+            Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
+            {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
+              locale: fi,
+            })}
+          </Text>
+        )}
+      </DestructiveConfirmDialog>
     </Container>
   );
 }

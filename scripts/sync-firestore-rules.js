@@ -33,10 +33,13 @@ try {
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
 const allowedEmails = allowedEmailsEnv
-  ? allowedEmailsEnv.split(',').map((e) => e.trim()).filter(Boolean)
+  ? allowedEmailsEnv
+      .split(',')
+      .map(e => e.trim())
+      .filter(Boolean)
   : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
 
-const emailsList = allowedEmails.map((e) => `        '${e}'`).join(',\n');
+const emailsList = allowedEmails.map(e => `        '${e}'`).join(',\n');
 
 const rulesTemplate = `rules_version = '2';
 service cloud.firestore {
@@ -111,7 +114,9 @@ ${emailsList}
 
 try {
   fs.writeFileSync(rulesPath, rulesTemplate, 'utf8');
-  console.log(`✅ Updated firestore.rules with ${allowedEmails.length} allowed emails`);
+  console.log(
+    `✅ Updated firestore.rules with ${allowedEmails.length} allowed emails`
+  );
   console.log('   Emails:', allowedEmails.join(', '));
   console.log('   Run: firebase deploy --only firestore:rules');
 } catch (error) {

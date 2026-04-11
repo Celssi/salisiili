@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { suggestAlternativeExercises } from '@/lib/vertexai';
 import { verifyApiAuth } from '@/lib/apiAuth';
+import type { Exercise, User } from '@/types';
 
 export async function POST(request: NextRequest) {
   const authResult = await verifyApiAuth(request);
@@ -18,9 +19,9 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await suggestAlternativeExercises(
-      exerciseToReplace,
-      allExercises,
-      userProfile
+      exerciseToReplace as Exercise,
+      allExercises as Exercise[],
+      userProfile as Partial<User> | undefined
     );
 
     if (result.success) {

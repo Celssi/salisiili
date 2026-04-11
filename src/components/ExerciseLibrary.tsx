@@ -1,8 +1,8 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import {
   Box,
+  chakra,
   Container,
   Heading,
   VStack,
@@ -51,6 +51,23 @@ import {
   PageHeading,
   PAGE_CONTAINER_PROPS,
 } from '@/components/ui/page-heading';
+
+const MuscleGroupFilterSelect = chakra('select', {
+  base: {
+    width: '100%',
+    py: 2,
+    px: 3,
+    pe: 12,
+    textStyle: 'sm',
+    borderRadius: 'l2',
+    borderWidth: '1px',
+    borderColor: 'border',
+    bg: 'bg.panel',
+    color: 'fg',
+    appearance: 'none',
+    cursor: 'pointer',
+  },
+});
 
 // Color palette for muscle group badges
 const getMuscleGroupColor = (muscleGroup: string): string => {
@@ -389,41 +406,9 @@ export default function ExerciseLibrary() {
   const descColor = useColorModeValue('gray.600', 'gray.300');
   const countColor = useColorModeValue('gray.600', 'gray.300');
   const emptyColor = useColorModeValue('gray.500', 'gray.400');
-  const inputBg = useColorModeValue('white', 'gray.800');
-  const inputColor = useColorModeValue('gray.900', 'gray.100');
-  const inputBorder = useColorModeValue('gray.200', 'gray.600');
-  const placeholderColor = useColorModeValue('gray.500', 'gray.400');
-  const selectStyle = useColorModeValue<CSSProperties>(
-    {
-      padding: '8px 12px',
-      paddingRight: '48px',
-      border: '1px solid #e2e8f0',
-      borderRadius: '6px',
-      width: '100%',
-      fontSize: '14px',
-      backgroundColor: '#ffffff',
-      color: '#111827',
-      appearance: 'none',
-      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
-      backgroundPosition: 'right 12px center',
-      backgroundRepeat: 'no-repeat',
-      backgroundSize: '16px',
-    },
-    {
-      padding: '8px 12px',
-      paddingRight: '48px',
-      border: '1px solid #4b5563',
-      borderRadius: '6px',
-      width: '100%',
-      fontSize: '14px',
-      backgroundColor: '#2d343e',
-      color: '#f3f4f6',
-      appearance: 'none',
-      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
-      backgroundPosition: 'right 12px center',
-      backgroundRepeat: 'no-repeat',
-      backgroundSize: '16px',
-    }
+  const selectChevron = useColorModeValue(
+    `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
+    `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`
   );
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -495,21 +480,24 @@ export default function ExerciseLibrary() {
             startOffset="-4px"
           >
             <Input
+              variant="subtle"
               placeholder="Etsi liikettä nimellä, lihasryhmällä, välineellä tai ohjeista..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              bg={inputBg}
-              color={inputColor}
-              borderColor={inputBorder}
-              _focus={{ bg: inputBg, borderColor: 'blue.400' }}
-              _placeholder={{ color: placeholderColor }}
+              color="fg"
+              _placeholder={{ color: 'fg.muted' }}
             />
           </InputGroup>
 
-          <select
+          <MuscleGroupFilterSelect
             value={selectedMuscleGroup}
             onChange={e => setSelectedMuscleGroup(e.target.value)}
-            style={selectStyle}
+            css={{
+              backgroundImage: selectChevron,
+              backgroundPosition: 'right 12px center',
+              backgroundRepeat: 'no-repeat',
+              backgroundSize: '16px',
+            }}
           >
             <option value="">Kaikki lihasryhmät</option>
             {muscleGroups.map(group => {
@@ -521,7 +509,7 @@ export default function ExerciseLibrary() {
                 </option>
               );
             })}
-          </select>
+          </MuscleGroupFilterSelect>
         </VStack>
 
         <Separator />

@@ -221,7 +221,7 @@ export default function WorkoutView({
     onClose: onFinishPromptClose,
   } = useDisclosure();
 
-  const panelBg = useColorModeValue('bg.panel', 'gray.800');
+  const panelBg = 'bg.panel';
   const homeBorder = useColorModeValue('gray.200', 'gray.600');
   const weekSummaryBg = useColorModeValue(
     'blue.50',
@@ -233,6 +233,16 @@ export default function WorkoutView({
     'rgba(59, 130, 246, 0.14)'
   );
   const setMetaFg = useColorModeValue('gray.700', 'gray.200');
+  const secondaryTextFg = useColorModeValue('gray.600', 'gray.200');
+  const tertiaryTextFg = useColorModeValue('gray.500', 'gray.300');
+  const emphasisTextFg = useColorModeValue('gray.700', 'gray.200');
+  const pageTitleMutedFg = useColorModeValue('gray.500', 'gray.400');
+  const weekSummaryTitleFg = useColorModeValue('blue.700', 'blue.200');
+  const ongoingHeadingFg = useColorModeValue('orange.800', 'orange.200');
+  const ongoingSubFg = useColorModeValue('orange.600', 'orange.300');
+  const accentPurpleHeadingFg = useColorModeValue('purple.700', 'purple.200');
+  const accentPurpleSoftFg = useColorModeValue('purple.600', 'purple.300');
+  const accentBlueSoftFg = useColorModeValue('blue.600', 'blue.300');
 
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -1294,10 +1304,10 @@ export default function WorkoutView({
                   <Badge colorPalette="orange" size="lg" px={3} py={1}>
                     🏋️ KESKENERÄINEN TREENI
                   </Badge>
-                  <Heading size="md" color="orange.800">
+                  <Heading size="md" color={ongoingHeadingFg}>
                     Jatka keskeytettyä treeniä
                   </Heading>
-                  <Text fontSize="sm" color="orange.600">
+                  <Text fontSize="sm" color={ongoingSubFg}>
                     Aloitettu:{' '}
                     {new Date(ongoingWorkout.date.toDate()).toLocaleDateString(
                       'fi-FI'
@@ -1348,7 +1358,7 @@ export default function WorkoutView({
                 <VStack gap={4} align="center" maxW="none">
                   <Heading
                     size={{ base: 'lg', md: 'xl' }}
-                    color={ongoingWorkout ? 'gray.500' : 'gray.700'}
+                    color={ongoingWorkout ? pageTitleMutedFg : emphasisTextFg}
                     textAlign="center"
                   >
                     {ongoingWorkout
@@ -1357,7 +1367,7 @@ export default function WorkoutView({
                   </Heading>
                   <Text
                     fontSize={{ base: 'md', md: 'lg' }}
-                    color="gray.600"
+                    color={secondaryTextFg}
                     textAlign="center"
                   >
                     {activeProgram.name}
@@ -1372,7 +1382,11 @@ export default function WorkoutView({
                     maxW="md"
                   >
                     <VStack gap={2}>
-                      <Text fontSize="sm" fontWeight="medium" color="blue.700">
+                      <Text
+                        fontSize="sm"
+                        fontWeight="medium"
+                        color={weekSummaryTitleFg}
+                      >
                         📊 Tällä viikolla
                       </Text>
                       <HStack gap={4} justify="center" flexWrap="wrap">
@@ -1382,7 +1396,7 @@ export default function WorkoutView({
                             weeklyStats.templateCounts[templateKey] || 0;
                           return (
                             <HStack key={templateKey} gap={1}>
-                              <Text fontSize="xs" color="gray.600">
+                              <Text fontSize="xs" color={secondaryTextFg}>
                                 {template.name}:
                               </Text>
                               <Badge
@@ -1395,7 +1409,7 @@ export default function WorkoutView({
                           );
                         })}
                       </HStack>
-                      <Text fontSize="xs" color="gray.500">
+                      <Text fontSize="xs" color={tertiaryTextFg}>
                         Yhteensä: {weeklyStats.totalWorkouts} treeniä
                       </Text>
                     </VStack>
@@ -1404,7 +1418,7 @@ export default function WorkoutView({
                   {ongoingWorkout && (
                     <Text
                       fontSize="sm"
-                      color="orange.600"
+                      color={ongoingSubFg}
                       fontWeight="medium"
                       textAlign="center"
                     >
@@ -1454,7 +1468,7 @@ export default function WorkoutView({
                             <VStack gap={1} textAlign="center">
                               <Heading size="sm">{template.name}</Heading>
                               <HStack gap={2}>
-                                <Text fontSize="xs" color="gray.500">
+                                <Text fontSize="xs" color={tertiaryTextFg}>
                                   {template.exercises.length} liikettä
                                 </Text>
                                 {weekCount > 0 && (
@@ -1476,7 +1490,7 @@ export default function WorkoutView({
                                     <Text
                                       key={`${templateKey}-${exercise.exerciseId}-${exerciseIndex}`}
                                       fontSize="xs"
-                                      color="gray.600"
+                                      color={secondaryTextFg}
                                     >
                                       {exerciseName} - {exercise.targetSets}x
                                       {exercise.targetReps}
@@ -1507,7 +1521,7 @@ export default function WorkoutView({
                 <Separator my={6} />
 
                 <VStack gap={3}>
-                  <Text fontSize="sm" color="gray.600">
+                  <Text fontSize="sm" color={secondaryTextFg}>
                     {ongoingWorkout
                       ? 'Tai aloita tyhjä treeni'
                       : 'Tai aloita tyhjä treeni'}
@@ -1521,7 +1535,7 @@ export default function WorkoutView({
                     Aloita tyhjä treeni
                   </Button>
                   {ongoingWorkout && (
-                    <Text fontSize="xs" color="orange.600" textAlign="center">
+                    <Text fontSize="xs" color={ongoingSubFg} textAlign="center">
                       ⚠️ Hylkää keskeneräinen treeni aloittaaksesi uuden
                     </Text>
                   )}
@@ -1543,13 +1557,13 @@ export default function WorkoutView({
                 <VStack gap={4}>
                   <Text
                     fontSize="lg"
-                    color={ongoingWorkout ? 'gray.500' : 'gray.600'}
+                    color={ongoingWorkout ? tertiaryTextFg : secondaryTextFg}
                   >
                     {ongoingWorkout
                       ? 'Tai aloita uusi treeni'
                       : 'Ei aktiivista treeniä'}
                   </Text>
-                  <Text fontSize="sm" color="gray.500">
+                  <Text fontSize="sm" color={tertiaryTextFg}>
                     {!activeProgram
                       ? ongoingWorkout
                         ? 'Luo treeniohjelma Profiili-välilehdessä tai aloita tyhjä treeni'
@@ -1567,7 +1581,7 @@ export default function WorkoutView({
                     Aloita treeni
                   </Button>
                   {ongoingWorkout && (
-                    <Text fontSize="xs" color="orange.600" textAlign="center">
+                    <Text fontSize="xs" color={ongoingSubFg} textAlign="center">
                       ⚠️ Hylkää keskeneräinen treeni aloittaaksesi uuden
                     </Text>
                   )}
@@ -1715,7 +1729,7 @@ export default function WorkoutView({
                           </Badge>
                         )}
                       </HStack>
-                      <Text fontSize="sm" color="gray.500" w="full">
+                      <Text fontSize="sm" color={tertiaryTextFg} w="full">
                         Tavoitepaino: {workoutExercise.targetWeight} kg
                       </Text>
                       <HStack gap={2} wrap="wrap" align="center">
@@ -1938,7 +1952,10 @@ export default function WorkoutView({
                                       flexWrap="wrap"
                                     >
                                       <HStack gap={1} align="baseline">
-                                        <Text fontSize="xs" color="gray.600">
+                                        <Text
+                                          fontSize="xs"
+                                          color={secondaryTextFg}
+                                        >
                                           Toistot
                                         </Text>
                                         <Text
@@ -1949,7 +1966,10 @@ export default function WorkoutView({
                                         </Text>
                                       </HStack>
                                       <HStack gap={1} align="baseline">
-                                        <Text fontSize="xs" color="gray.600">
+                                        <Text
+                                          fontSize="xs"
+                                          color={secondaryTextFg}
+                                        >
                                           Paino
                                         </Text>
                                         <Text
@@ -2024,10 +2044,10 @@ export default function WorkoutView({
           >
             <Card.Body>
               <VStack gap={4}>
-                <Text fontSize="lg" color="gray.600">
+                <Text fontSize="lg" color={secondaryTextFg}>
                   Ei liikkeitä valittu
                 </Text>
-                <Text fontSize="sm" color="gray.500">
+                <Text fontSize="sm" color={tertiaryTextFg}>
                   Lisää liikkeitä aloittaaksesi treenin
                 </Text>
                 <Button onClick={onOpen} colorPalette="blue">
@@ -2053,7 +2073,7 @@ export default function WorkoutView({
           </DialogHeader>
           <DialogBody>
             <VStack gap={4} align="stretch">
-              <Text fontSize="sm" color="gray.600">
+              <Text fontSize="sm" color={secondaryTextFg}>
                 Valitse liikkeet, jotka haluat lisätä treeniin:
               </Text>
               <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
@@ -2181,7 +2201,7 @@ export default function WorkoutView({
                       <Text fontWeight="semibold" mb={2}>
                         Ohjeet:
                       </Text>
-                      <Text color="gray.700">
+                      <Text color={emphasisTextFg}>
                         {selectedExerciseForVideo.instructions}
                       </Text>
                     </Box>
@@ -2196,17 +2216,21 @@ export default function WorkoutView({
                         {exerciseVideoStats ? (
                           <VStack gap={2} align="stretch">
                             <HStack gap={4}>
-                              <Text fontSize="sm" color="gray.600">
+                              <Text fontSize="sm" color={secondaryTextFg}>
                                 Viimeisin paino: {exerciseVideoStats.lastWeight}{' '}
                                 kg
                               </Text>
-                              <Text fontSize="sm" color="gray.600">
+                              <Text fontSize="sm" color={secondaryTextFg}>
                                 Enimmäispaino: {exerciseVideoStats.maxWeight} kg
                               </Text>
                             </HStack>
                             {exerciseVideoProgress.length > 0 && (
                               <Box>
-                                <Text fontSize="xs" color="gray.500" mb={1}>
+                                <Text
+                                  fontSize="xs"
+                                  color={tertiaryTextFg}
+                                  mb={1}
+                                >
                                   Viimeisimmät treenit:
                                 </Text>
                                 <VStack gap={1} align="stretch">
@@ -2233,7 +2257,7 @@ export default function WorkoutView({
                             )}
                           </VStack>
                         ) : (
-                          <Text fontSize="sm" color="gray.500">
+                          <Text fontSize="sm" color={tertiaryTextFg}>
                             Ei painohistoriaa
                           </Text>
                         )}
@@ -2279,13 +2303,13 @@ export default function WorkoutView({
                           <Text
                             key={workoutExercise.exerciseId}
                             fontSize="sm"
-                            color="gray.600"
+                            color={secondaryTextFg}
                           >
                             • {workoutExercise.exercise.name}
                           </Text>
                         ))}
                       {ongoingWorkout.exercises.length > 3 && (
-                        <Text fontSize="sm" color="gray.500">
+                        <Text fontSize="sm" color={tertiaryTextFg}>
                           ...ja {ongoingWorkout.exercises.length - 3} muuta
                           liikettä
                         </Text>
@@ -2294,7 +2318,7 @@ export default function WorkoutView({
                   </Box>
                 )}
 
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color={secondaryTextFg}>
                   Haluatko jatkaa treenin keskeytyneestä kohdasta vai aloittaa
                   uuden treinin?
                 </Text>
@@ -2328,7 +2352,11 @@ export default function WorkoutView({
               {/* Mode: Choice - Ask user how they want to select replacement */}
               {replaceExerciseDialogRoot.mode === 'choice' && (
                 <VStack gap={4} align="stretch">
-                  <Text fontSize="sm" color="gray.600" textAlign="center">
+                  <Text
+                    fontSize="sm"
+                    color={secondaryTextFg}
+                    textAlign="center"
+                  >
                     Miten haluat valita korvaavan liikkeen?
                   </Text>
 
@@ -2345,15 +2373,18 @@ export default function WorkoutView({
                             bg="purple.100"
                             p={3}
                             borderRadius="lg"
-                            color="purple.600"
+                            color={accentPurpleSoftFg}
                           >
                             <Sparkles size={24} />
                           </Box>
                           <VStack gap={1} align="start" flex="1">
-                            <Text fontWeight="semibold" color="purple.700">
+                            <Text
+                              fontWeight="semibold"
+                              color={accentPurpleHeadingFg}
+                            >
                               🤖 Käytä tekoälyä
                             </Text>
-                            <Text fontSize="sm" color="gray.600">
+                            <Text fontSize="sm" color={secondaryTextFg}>
                               AI ehdottaa sopivia vaihtoehtoja lihasryhmien ja
                               välineiden perusteella
                             </Text>
@@ -2374,15 +2405,18 @@ export default function WorkoutView({
                             bg="blue.100"
                             p={3}
                             borderRadius="lg"
-                            color="blue.600"
+                            color={accentBlueSoftFg}
                           >
                             <List size={24} />
                           </Box>
                           <VStack gap={1} align="start" flex="1">
-                            <Text fontWeight="semibold" color="blue.700">
+                            <Text
+                              fontWeight="semibold"
+                              color={weekSummaryTitleFg}
+                            >
                               📋 Valitse itse
                             </Text>
-                            <Text fontSize="sm" color="gray.600">
+                            <Text fontSize="sm" color={secondaryTextFg}>
                               Selaa kaikkia liikkeitä ja valitse haluamasi
                             </Text>
                           </VStack>
@@ -2531,13 +2565,13 @@ export default function WorkoutView({
                     {replaceExerciseDialogRoot.loading ? (
                       <VStack gap={4} py={8}>
                         <ProgressCircleRoot value={null} color="blue.400" />
-                        <Text textAlign="center" color="gray.600">
+                        <Text textAlign="center" color={secondaryTextFg}>
                           AI etsii sopivia vaihtoehtoja...
                         </Text>
                       </VStack>
                     ) : replaceExerciseDialogRoot.suggestions.length > 0 ? (
                       <>
-                        <Text fontSize="sm" color="gray.600">
+                        <Text fontSize="sm" color={secondaryTextFg}>
                           AI suosittelee näitä liikkeitä korvaamaan{' '}
                           <Text as="span" fontWeight="semibold">
                             {replaceExerciseDialogRoot.exercise.name}
@@ -2594,7 +2628,7 @@ export default function WorkoutView({
                                           {exercise.equipment && (
                                             <Text
                                               fontSize="xs"
-                                              color="gray.500"
+                                              color={tertiaryTextFg}
                                             >
                                               Välineet: {exercise.equipment}
                                             </Text>
@@ -2627,7 +2661,10 @@ export default function WorkoutView({
                                           </Badge>
                                         </VStack>
                                       </HStack>
-                                      <Text fontSize="sm" color="gray.700">
+                                      <Text
+                                        fontSize="sm"
+                                        color={emphasisTextFg}
+                                      >
                                         {suggestion.reason}
                                       </Text>
                                     </VStack>
@@ -2640,7 +2677,7 @@ export default function WorkoutView({
                       </>
                     ) : (
                       <VStack gap={4} py={8}>
-                        <Text textAlign="center" color="gray.600">
+                        <Text textAlign="center" color={secondaryTextFg}>
                           Ei löytynyt sopivia vaihtoehtoja tälle liikkeelle.
                         </Text>
                         <Button
@@ -2667,7 +2704,7 @@ export default function WorkoutView({
                       </Text>
                       {replaceExerciseDialogRoot.selectedSuggestion.reason !==
                         'Manuaalisesti valittu' && (
-                        <Text fontSize="sm" color="gray.600">
+                        <Text fontSize="sm" color={secondaryTextFg}>
                           {replaceExerciseDialogRoot.selectedSuggestion.reason}
                         </Text>
                       )}
@@ -2689,10 +2726,13 @@ export default function WorkoutView({
                         >
                           <Card.Body py={4}>
                             <VStack gap={2} align="start">
-                              <Text fontWeight="semibold" color="blue.600">
+                              <Text
+                                fontWeight="semibold"
+                                color={accentBlueSoftFg}
+                              >
                                 🔄 Korvaa vain tässä treenissä
                               </Text>
-                              <Text fontSize="sm" color="gray.600">
+                              <Text fontSize="sm" color={secondaryTextFg}>
                                 Liike korvataan vain tälle treenikerralle.
                                 Treeniohjelma pysyy ennallaan.
                               </Text>
@@ -2712,10 +2752,13 @@ export default function WorkoutView({
                           >
                             <Card.Body py={4}>
                               <VStack gap={2} align="start">
-                                <Text fontWeight="semibold" color="orange.600">
+                                <Text
+                                  fontWeight="semibold"
+                                  color={ongoingSubFg}
+                                >
                                   💾 Korvaa myös ohjelmassa
                                 </Text>
-                                <Text fontSize="sm" color="gray.600">
+                                <Text fontSize="sm" color={secondaryTextFg}>
                                   Liike korvataan tässä treenissä JA päivitetään
                                   pysyvästi ohjelmaan &quot;{activeProgram.name}
                                   &quot;.
@@ -2792,7 +2835,7 @@ export default function WorkoutView({
               <Text fontSize="lg" textAlign="center">
                 Olet suorittanut kaikki liikkeet!
               </Text>
-              <Text color="gray.600" textAlign="center">
+              <Text color={secondaryTextFg} textAlign="center">
                 Haluatko lopettaa treenin?
               </Text>
             </VStack>

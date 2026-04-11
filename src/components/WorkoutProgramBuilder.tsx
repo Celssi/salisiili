@@ -25,6 +25,7 @@ import {
 } from '@/lib/firestore';
 import AIWorkoutBuilder from './AIWorkoutBuilder';
 import WorkoutTemplateEditor from './WorkoutTemplateEditor';
+import { useColorModeValue } from '@/components/ui/color-mode';
 
 interface WorkoutProgramBuilderProps {
   weeklyFrequency: number;
@@ -35,6 +36,11 @@ export default function WorkoutProgramBuilder({
   weeklyFrequency,
   onProgramChange,
 }: WorkoutProgramBuilderProps) {
+  const exerciseLineFg = useColorModeValue('gray.600', 'gray.200');
+  const inactiveCardBg = useColorModeValue('white', 'bg.panel');
+  const activeCardBg = useColorModeValue('green.50', 'rgba(34, 197, 94, 0.14)');
+  const inactiveCardBorder = useColorModeValue('gray.200', 'gray.600');
+  const activeCardBorder = useColorModeValue('green.200', 'green.600');
   const { user } = useAuth();
   const [programs, setPrograms] = useState<WorkoutProgram[]>([]);
   const [, setActiveProgram] = useState<WorkoutProgram | null>(null);
@@ -119,8 +125,10 @@ export default function WorkoutProgramBuilder({
             <Card.Root
               key={program.id}
               variant="outline"
-              borderColor={program.isActive ? 'green.200' : 'gray.200'}
-              bg={program.isActive ? 'green.50' : 'white'}
+              borderColor={
+                program.isActive ? activeCardBorder : inactiveCardBorder
+              }
+              bg={program.isActive ? activeCardBg : inactiveCardBg}
             >
               <Card.Header pb={2}>
                 <HStack justify="space-between">
@@ -158,7 +166,7 @@ export default function WorkoutProgramBuilder({
                             <Text
                               key={`${program.id}-template-${index}-exercise-${exerciseIndex}`}
                               fontSize="xs"
-                              color="gray.600"
+                              color={exerciseLineFg}
                             >
                               {getExerciseName(exercise.exerciseId)} -{' '}
                               {exercise.targetSets}x{exercise.targetReps}

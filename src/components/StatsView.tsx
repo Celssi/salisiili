@@ -559,51 +559,59 @@ export default function StatsView() {
         <SimpleGrid columns={{ base: 2, md: 4 }} gap={4}>
           <Card.Root>
             <Card.Body>
-              <VStack gap={2} align="center" w="full" textAlign="center">
-                <StatLabel>Treenit ({getTimePeriodLabel()})</StatLabel>
-                <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
-                  {recentWorkouts.length}
-                </Text>
-                <StatHelpText>
-                  {getWorkoutFrequency()} {getFrequencyUnit()}
-                </StatHelpText>
-              </VStack>
+              <StatRoot w="full">
+                <VStack gap={2} align="center" w="full" textAlign="center">
+                  <StatLabel>Treenit ({getTimePeriodLabel()})</StatLabel>
+                  <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
+                    {recentWorkouts.length}
+                  </Text>
+                  <StatHelpText>
+                    {getWorkoutFrequency()} {getFrequencyUnit()}
+                  </StatHelpText>
+                </VStack>
+              </StatRoot>
             </Card.Body>
           </Card.Root>
 
           <Card.Root>
             <Card.Body>
-              <VStack gap={2} align="center" w="full" textAlign="center">
-                <StatLabel>Kokonaisvolyymi</StatLabel>
-                <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
-                  {Math.round(getTotalVolume() / 1000)}k
-                </Text>
-                <StatHelpText>kg ({getTimePeriodLabel()})</StatHelpText>
-              </VStack>
+              <StatRoot w="full">
+                <VStack gap={2} align="center" w="full" textAlign="center">
+                  <StatLabel>Kokonaisvolyymi</StatLabel>
+                  <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
+                    {Math.round(getTotalVolume() / 1000)}k
+                  </Text>
+                  <StatHelpText>kg ({getTimePeriodLabel()})</StatHelpText>
+                </VStack>
+              </StatRoot>
             </Card.Body>
           </Card.Root>
 
           <Card.Root>
             <Card.Body>
-              <VStack gap={2} align="center" w="full" textAlign="center">
-                <StatLabel>Keskikesto</StatLabel>
-                <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
-                  {getAverageWorkoutDuration()}
-                </Text>
-                <StatHelpText>minuuttia</StatHelpText>
-              </VStack>
+              <StatRoot w="full">
+                <VStack gap={2} align="center" w="full" textAlign="center">
+                  <StatLabel>Keskikesto</StatLabel>
+                  <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
+                    {getAverageWorkoutDuration()}
+                  </Text>
+                  <StatHelpText>minuuttia</StatHelpText>
+                </VStack>
+              </StatRoot>
             </Card.Body>
           </Card.Root>
 
           <Card.Root>
             <Card.Body>
-              <VStack gap={2} align="center" w="full" textAlign="center">
-                <StatLabel>Liikkeitä harjoitettu</StatLabel>
-                <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
-                  {exerciseStats.length}
-                </Text>
-                <StatHelpText>eri liikettä</StatHelpText>
-              </VStack>
+              <StatRoot w="full">
+                <VStack gap={2} align="center" w="full" textAlign="center">
+                  <StatLabel>Liikkeitä harjoitettu</StatLabel>
+                  <Text fontSize="2xl" fontWeight="bold" lineHeight="shorter">
+                    {exerciseStats.length}
+                  </Text>
+                  <StatHelpText>eri liikettä</StatHelpText>
+                </VStack>
+              </StatRoot>
             </Card.Body>
           </Card.Root>
         </SimpleGrid>

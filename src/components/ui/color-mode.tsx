@@ -17,6 +17,20 @@ export function ColorModeProvider(props: ColorModeProviderProps) {
 
 export type ColorMode = 'light' | 'dark';
 
+/** Aligns with `html.dark` from next-themes before React state catches up. */
+function resolveColorMode(
+  forcedTheme: string | undefined,
+  resolvedTheme: string | undefined
+): ColorMode {
+  const explicit = forcedTheme ?? resolvedTheme;
+  if (explicit === 'dark') return 'dark';
+  if (explicit === 'light') return 'light';
+  if (typeof document !== 'undefined') {
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+  }
+  return 'light';
+}
+
 export interface UseColorModeReturn {
   colorMode: ColorMode;
   setColorMode: (colorMode: ColorMode) => void;
@@ -25,20 +39,20 @@ export interface UseColorModeReturn {
 
 export function useColorMode(): UseColorModeReturn {
   const { resolvedTheme, setTheme, forcedTheme } = useTheme();
-  const colorMode = forcedTheme || resolvedTheme;
+  const colorMode = resolveColorMode(forcedTheme, resolvedTheme);
   const toggleColorMode = () => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+    setTheme(colorMode === 'dark' ? 'light' : 'dark');
   };
   return {
-    colorMode: colorMode as ColorMode,
+    colorMode,
     setColorMode: setTheme,
     toggleColorMode,
   };
 }
 
 export function useColorModeValue<T>(light: T, dark: T) {
-  const { colorMode } = useColorMode();
-  return colorMode === 'dark' ? dark : light;
+  const { resolvedTheme, forcedTheme } = useTheme();
+  return resolveColorMode(forcedTheme, resolvedTheme) === 'dark' ? dark : light;
 }
 
 export function ColorModeIcon() {

@@ -31,9 +31,11 @@ import {
   PageHeading,
   PAGE_CONTAINER_PROPS,
 } from '@/components/ui/page-heading';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { UserRound } from 'lucide-react';
 
 export default function ProfileView() {
+  const helperTextFg = useColorModeValue('gray.500', 'gray.300');
   const { user } = useAuth();
   const [userProfile, setUserProfile] = useState<User | null>(null);
   const [weeklyFrequency, setWeeklyFrequency] = useState(3);
@@ -129,7 +131,7 @@ export default function ProfileView() {
                 >
                   <NumberInputField />
                 </NumberInputRoot>
-                <Text fontSize="sm" color="gray.500" mt={1}>
+                <Text fontSize="sm" color={helperTextFg} mt={1}>
                   Kuinka monta kertaa viikossa käyt salilla
                 </Text>
               </Field>
@@ -162,7 +164,7 @@ export default function ProfileView() {
                 </Field>
               </HStack>
 
-              <Text fontSize="sm" color="gray.500">
+              <Text fontSize="sm" color={helperTextFg}>
                 Nämä arvot käytetään oletuksina uusia liikkeitä lisätessä. Voit
                 muuttaa niitä treenin aikana.
               </Text>

@@ -29,6 +29,7 @@ import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
 import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { useState, useEffect } from 'react';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import {
   MessageCircle,
   TrendingUp,
@@ -60,6 +61,8 @@ interface AIWeeklyCheckInProps {
 export default function AIWeeklyCheckIn({
   onCheckInComplete,
 }: AIWeeklyCheckInProps) {
+  const secondaryTextFg = useColorModeValue('gray.600', 'gray.200');
+  const tertiaryTextFg = useColorModeValue('gray.500', 'gray.300');
   const { user } = useAuth();
   const [userProfile, setUserProfile] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -207,7 +210,7 @@ export default function AIWeeklyCheckIn({
         <Heading size="md" mb={4}>
           Vaihe 1: Perustila
         </Heading>
-        <Text color="gray.600" mb={6}>
+        <Text color={secondaryTextFg} mb={6}>
           Kerro miltä harjoittelu on tuntunut viimeisen viikon aikana.
         </Text>
       </Box>
@@ -221,7 +224,7 @@ export default function AIWeeklyCheckIn({
               width="100%"
               px={0}
               fontSize="sm"
-              color="gray.600"
+              color={secondaryTextFg}
             >
               <Text>Helppo (1)</Text>
               <Text>Vaikea (10)</Text>
@@ -241,7 +244,7 @@ export default function AIWeeklyCheckIn({
             <Text
               textAlign="center"
               fontSize="sm"
-              color="gray.500"
+              color={tertiaryTextFg}
               fontWeight="medium"
             >
               Valittu: {checkInAnswers.difficultyRating}
@@ -257,7 +260,7 @@ export default function AIWeeklyCheckIn({
               width="100%"
               px={0}
               fontSize="sm"
-              color="gray.600"
+              color={secondaryTextFg}
             >
               <Text>Tylsää (1)</Text>
               <Text>Kivaa (10)</Text>
@@ -277,7 +280,7 @@ export default function AIWeeklyCheckIn({
             <Text
               textAlign="center"
               fontSize="sm"
-              color="gray.500"
+              color={tertiaryTextFg}
               fontWeight="medium"
             >
               Valittu: {checkInAnswers.enjoymentRating}
@@ -294,7 +297,7 @@ export default function AIWeeklyCheckIn({
         <Heading size="md" mb={4}>
           Vaihe 2: Energia ja edistyminen
         </Heading>
-        <Text color="gray.600" mb={6}>
+        <Text color={secondaryTextFg} mb={6}>
           Arvioi energiatasoasi ja tyytyväisyyttäsi edistymiseesi.
         </Text>
       </Box>
@@ -308,7 +311,7 @@ export default function AIWeeklyCheckIn({
               width="100%"
               px={0}
               fontSize="sm"
-              color="gray.600"
+              color={secondaryTextFg}
             >
               <Text>Väsynyt (1)</Text>
               <Text>Energinen (10)</Text>
@@ -328,7 +331,7 @@ export default function AIWeeklyCheckIn({
             <Text
               textAlign="center"
               fontSize="sm"
-              color="gray.500"
+              color={tertiaryTextFg}
               fontWeight="medium"
             >
               Valittu: {checkInAnswers.energyLevel}
@@ -344,7 +347,7 @@ export default function AIWeeklyCheckIn({
               width="100%"
               px={0}
               fontSize="sm"
-              color="gray.600"
+              color={secondaryTextFg}
             >
               <Text>Tyytymätön (1)</Text>
               <Text>Tyytyväinen (10)</Text>
@@ -364,7 +367,7 @@ export default function AIWeeklyCheckIn({
             <Text
               textAlign="center"
               fontSize="sm"
-              color="gray.500"
+              color={tertiaryTextFg}
               fontWeight="medium"
             >
               Valittu: {checkInAnswers.progressSatisfaction}
@@ -381,7 +384,7 @@ export default function AIWeeklyCheckIn({
         <Heading size="md" mb={4}>
           Vaihe 3: Palaute ja tavoitteet
         </Heading>
-        <Text color="gray.600" mb={6}>
+        <Text color={secondaryTextFg} mb={6}>
           Kerro kokemuksistasi ja mahdollisista tavoitemuutoksista.
         </Text>
       </Box>
@@ -433,7 +436,7 @@ export default function AIWeeklyCheckIn({
         <Heading size="md" mb={4}>
           AI:n suositukset
         </Heading>
-        <Text color="gray.600" mb={4}>
+        <Text color={secondaryTextFg} mb={4}>
           Vaihe 4: Analyysin perusteella seuraavat muutokset tehdään ohjelmaasi:
         </Text>
       </Box>
@@ -468,7 +471,7 @@ export default function AIWeeklyCheckIn({
                             {adj.recommendedWeight}kg
                           </Text>
                         </HStack>
-                        <Text fontSize="sm" color="gray.600" ml={6}>
+                        <Text fontSize="sm" color={secondaryTextFg} ml={6}>
                           {adj.reason}
                         </Text>
                       </Box>
@@ -501,7 +504,7 @@ export default function AIWeeklyCheckIn({
                             {adj.recommendedReps}
                           </Text>
                         </HStack>
-                        <Text fontSize="sm" color="gray.600" ml={6}>
+                        <Text fontSize="sm" color={secondaryTextFg} ml={6}>
                           {adj.reason}
                         </Text>
                       </Box>
@@ -537,7 +540,7 @@ export default function AIWeeklyCheckIn({
                               `Vaihdetaan ${change.exerciseId} → ${change.newExerciseId}`}
                           </Text>
                         </HStack>
-                        <Text fontSize="sm" color="gray.600" ml={6}>
+                        <Text fontSize="sm" color={secondaryTextFg} ml={6}>
                           {change.reason}
                         </Text>
                       </Box>
@@ -578,7 +581,7 @@ export default function AIWeeklyCheckIn({
         </Card.Header>
         <Card.Body>
           <VStack gap={4}>
-            <Text color="gray.600">
+            <Text color={secondaryTextFg}>
               Kerro kuinka harjoittelu on sujunut ja saa AI:n suosituksia
               ohjelmaasi.
             </Text>

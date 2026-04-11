@@ -60,6 +60,7 @@ export default function AppHeader({
   const { open, onOpen, onClose } = useDisclosure();
   const isMobile = useBreakpointValue({ base: true, md: false });
   const iconSize = useBreakpointValue({ base: 24, md: 20 });
+  const brandTitleColor = useColorModeValue('blue.700', 'blue.300');
 
   const handleSignOut = async () => {
     try {
@@ -91,15 +92,24 @@ export default function AppHeader({
       >
         <Container maxW="6xl">
           <Flex align="center" justify="space-between" py={{ base: 3, md: 4 }}>
-            <HStack gap={3}>
-              <Image
-                src="/icons/icon-96x96.png"
-                alt="Salisiili App Icon"
-                width="32px"
-                height="32px"
-                borderRadius="full"
-              />
-              <Heading size={{ base: 'md', md: 'lg' }} color="blue.500">
+            <HStack gap={3} align="center">
+              <Box lineHeight={0} flexShrink={0}>
+                <Image
+                  src="/icons/icon-96x96.png"
+                  alt="Salisiili App Icon"
+                  width="32px"
+                  height="32px"
+                  borderRadius="full"
+                  display="block"
+                />
+              </Box>
+              <Heading
+                size={{ base: 'md', md: 'lg' }}
+                color={brandTitleColor}
+                lineHeight="shorter"
+                display="flex"
+                alignItems="center"
+              >
                 Salisiili
               </Heading>
             </HStack>

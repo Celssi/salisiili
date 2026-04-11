@@ -16,6 +16,7 @@ import {
   PageHeading,
   PAGE_CONTAINER_PROPS,
 } from '@/components/ui/page-heading';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useRef } from 'react';
@@ -42,6 +43,11 @@ export default function HistoriaView() {
     onClose: onDeleteClose,
   } = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const secondaryTextFg = useColorModeValue('gray.600', 'gray.200');
+  const tertiaryTextFg = useColorModeValue('gray.500', 'gray.300');
+  const emptyHintFg = useColorModeValue('gray.400', 'gray.300');
+  const emptyStateIconColor = useColorModeValue('#d1d5db', '#9ca3af');
+  const expandedSectionBorder = useColorModeValue('gray.100', 'gray.600');
 
   useEffect(() => {
     notificationService.init(toaster);
@@ -91,22 +97,22 @@ export default function HistoriaView() {
       <VStack gap={6} align="stretch">
         <PageHeading icon={History}>Historia</PageHeading>
 
-        <Text color="gray.600" fontSize="sm">
+        <Text color={secondaryTextFg} fontSize="sm">
           Kaikki treenisi aikajärjestyksessä. Uusimmat ensin.
         </Text>
 
         {loading ? (
-          <Text color="gray.500">Ladataan...</Text>
+          <Text color={tertiaryTextFg}>Ladataan...</Text>
         ) : workouts.length === 0 ? (
           <Card.Root>
             <Card.Body py={12} textAlign="center">
               <History
                 size={48}
-                color="gray.300"
+                color={emptyStateIconColor}
                 style={{ margin: '0 auto 16px' }}
               />
-              <Text color="gray.500">Ei vielä treenejä</Text>
-              <Text fontSize="sm" color="gray.400" mt={2}>
+              <Text color={tertiaryTextFg}>Ei vielä treenejä</Text>
+              <Text fontSize="sm" color={emptyHintFg} mt={2}>
                 Aloita treenaus Treeni-välilehdeltä
               </Text>
             </Card.Body>
@@ -131,7 +137,7 @@ export default function HistoriaView() {
                           })}
                         </Text>
                         {workout.date?.toDate && (
-                          <Text fontSize="xs" color="gray.500">
+                          <Text fontSize="xs" color={tertiaryTextFg}>
                             {format(workout.date.toDate(), 'HH:mm', {
                               locale: fi,
                             })}
@@ -164,7 +170,7 @@ export default function HistoriaView() {
                       </HStack>
                     </HStack>
 
-                    <HStack gap={4} fontSize="xs" color="gray.600">
+                    <HStack gap={4} fontSize="xs" color={secondaryTextFg}>
                       <Text>{workout.exercises.length} liikettä</Text>
                       {workout.duration && <Text>{workout.duration} min</Text>}
                       <Text>
@@ -182,14 +188,14 @@ export default function HistoriaView() {
                         pt={2}
                         mt={2}
                         borderTopWidth="1px"
-                        borderColor="gray.100"
+                        borderColor={expandedSectionBorder}
                       >
                         <VStack gap={1} align="stretch">
                           {workout.exercises.map((ex, idx) => (
                             <Text
                               key={idx}
                               fontSize="xs"
-                              color="gray.600"
+                              color={secondaryTextFg}
                               lineClamp={1}
                             >
                               • {getExerciseName(ex.exerciseId)}
@@ -217,7 +223,7 @@ export default function HistoriaView() {
         Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
         peruuttaa.
         {workoutToDelete && (
-          <Text mt={2} fontSize="sm" color="gray.600">
+          <Text mt={2} fontSize="sm" color={secondaryTextFg}>
             Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
             {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
               locale: fi,

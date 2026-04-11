@@ -274,36 +274,6 @@ export default function CalendarView() {
               }}
             />
           </HStack>
-
-          {/* Vuosivalitsin vain vuosinäkymässä; viikko/kuukausi käyttää kortin nuolia */}
-          {viewMode === 'year' && (
-            <HStack justify="center" gap={4}>
-              <Text fontSize="sm" color={mutedFg}>
-                Vuosi:
-              </Text>
-              <HStack gap={2}>
-                <IconButton
-                  onClick={() => navigateYear('prev')}
-                  aria-label="Edellinen vuosi"
-                  variant="ghost"
-                  size="sm"
-                >
-                  <ChevronLeft size={14} />
-                </IconButton>
-                <Text fontWeight="semibold" minW="50px" textAlign="center">
-                  {currentYear}
-                </Text>
-                <IconButton
-                  onClick={() => navigateYear('next')}
-                  aria-label="Seuraava vuosi"
-                  variant="ghost"
-                  size="sm"
-                >
-                  <ChevronRight size={14} />
-                </IconButton>
-              </HStack>
-            </HStack>
-          )}
         </VStack>
 
         <Card.Root

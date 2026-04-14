@@ -1603,6 +1603,7 @@ export default function WorkoutView({
         right={{ base: 4, md: 6 }}
         zIndex={1000}
         gap={2}
+        align="center"
       >
         {/* Rest timer */}
         {isResting && (
@@ -1617,8 +1618,9 @@ export default function WorkoutView({
             fontSize={{ base: 'md', md: 'lg' }}
             fontWeight="bold"
             gap={2}
+            align="center"
           >
-            <Text>💤 {formatTime(restTimer)}</Text>
+            <Text lineHeight={1}>💤 {formatTime(restTimer)}</Text>
             <IconButton
               aria-label="Stop rest timer"
               onClick={() => setIsResting(false)}
@@ -1628,7 +1630,7 @@ export default function WorkoutView({
               _hover={{ bg: 'orange.600' }}
               borderRadius="full"
               minW="auto"
-              h="auto"
+              h="1.5rem"
               p={1}
             >
               <X size={14} />
@@ -1647,6 +1649,9 @@ export default function WorkoutView({
           fontFamily="mono"
           fontSize={{ base: 'md', md: 'lg' }}
           fontWeight="bold"
+          display="flex"
+          alignItems="center"
+          lineHeight={1}
         >
           ⏱️ {formatWorkoutDuration(workoutElapsedTime)}
         </Box>
@@ -1709,7 +1714,7 @@ export default function WorkoutView({
               rounded="xl"
               boxShadow="sm"
             >
-              <Card.Header>
+              <Card.Header pb={isCollapsed ? 4 : undefined}>
                 <VStack gap={3} align="stretch">
                   <HStack justify="space-between" align="start">
                     <VStack align="start" gap={2} flex="1">
@@ -1729,19 +1734,29 @@ export default function WorkoutView({
                           </Badge>
                         )}
                       </HStack>
-                      <Text fontSize="sm" color={tertiaryTextFg} w="full">
-                        Tavoitepaino: {workoutExercise.targetWeight} kg
-                      </Text>
-                      <HStack gap={2} wrap="wrap" align="center">
-                        {workoutExercise.exercise.muscle_groups.map(muscle => (
-                          <Badge key={muscle} colorPalette="blue" size="sm">
-                            {translateMuscleGroup(muscle)}
-                          </Badge>
-                        ))}
-                        <Badge colorPalette="gray" size="sm">
-                          {completedSetsCount}/{totalSetsCount} sarjaa
-                        </Badge>
-                      </HStack>
+                      {!isCollapsed && (
+                        <>
+                          <Text fontSize="sm" color={tertiaryTextFg} w="full">
+                            Tavoitepaino: {workoutExercise.targetWeight} kg
+                          </Text>
+                          <HStack gap={2} wrap="wrap" align="center">
+                            {workoutExercise.exercise.muscle_groups.map(
+                              muscle => (
+                                <Badge
+                                  key={muscle}
+                                  colorPalette="blue"
+                                  size="sm"
+                                >
+                                  {translateMuscleGroup(muscle)}
+                                </Badge>
+                              )
+                            )}
+                            <Badge colorPalette="gray" size="sm">
+                              {completedSetsCount}/{totalSetsCount} sarjaa
+                            </Badge>
+                          </HStack>
+                        </>
+                      )}
                     </VStack>
                     <HStack gap={1} flexShrink={0}>
                       <IconButton

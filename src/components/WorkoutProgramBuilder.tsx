@@ -15,7 +15,7 @@ import { Alert } from '@/components/ui/alert';
 import { Separator } from '@chakra-ui/react';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutProgram, DEFAULT_EXERCISES } from '@/types';
 import {
@@ -30,6 +30,11 @@ import { useColorModeValue } from '@/components/ui/color-mode';
 interface WorkoutProgramBuilderProps {
   weeklyFrequency: number;
   onProgramChange?: () => void;
+}
+
+function getExerciseName(exerciseId: string): string {
+  const exercise = DEFAULT_EXERCISES.find(ex => ex.id === exerciseId);
+  return exercise?.name || exerciseId;
 }
 
 export default function WorkoutProgramBuilder({
@@ -49,7 +54,7 @@ export default function WorkoutProgramBuilder({
     notificationService.init(toaster);
   }, []);
 
-  const loadPrograms = async () => {
+  const loadPrograms = useCallback(async () => {
     if (!user?.email) return;
 
     try {
@@ -63,14 +68,14 @@ export default function WorkoutProgramBuilder({
     } catch (error) {
       console.error('Error loading programs:', error);
     }
-  };
+  }, [user?.email]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
       void loadPrograms();
     }, 0);
     return () => clearTimeout(t);
-  }, [user, weeklyFrequency]);
+  }, [loadPrograms, weeklyFrequency]);
 
   const activateProgram = async (program: WorkoutProgram) => {
     if (!user?.email) return;
@@ -88,11 +93,6 @@ export default function WorkoutProgramBuilder({
     } catch (error) {
       console.error('Error activating program:', error);
     }
-  };
-
-  const getExerciseName = (exerciseId: string): string => {
-    const exercise = DEFAULT_EXERCISES.find(ex => ex.id === exerciseId);
-    return exercise?.name || exerciseId;
   };
 
   const validPrograms = programs.filter(
@@ -157,14 +157,14 @@ export default function WorkoutProgramBuilder({
                 <VStack gap={3} align="stretch">
                   <VStack gap={2} align="stretch">
                     {program.templates.map((template, index) => (
-                      <Box key={`${program.id}-template-${index}`}>
+                      <Box key={template.id}>
                         <Text fontSize="sm" fontWeight="semibold" mb={1}>
                           {index + 1}. {template.name}
                         </Text>
                         <VStack gap={1} align="start" pl={2}>
-                          {template.exercises.map((exercise, exerciseIndex) => (
+                          {template.exercises.map(exercise => (
                             <Text
-                              key={`${program.id}-template-${index}-exercise-${exerciseIndex}`}
+                              key={`${template.id}-${exercise.exerciseId}-${exercise.targetSets}x${exercise.targetReps}`}
                               fontSize="xs"
                               color={exerciseLineFg}
                             >

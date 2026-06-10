@@ -4,10 +4,10 @@ import { getApps, initializeApp, getApp, App } from 'firebase-admin/app';
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
 const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv
-      .split(',')
-      .map(e => e.trim())
-      .filter(Boolean)
+  ? allowedEmailsEnv.split(',').flatMap(e => {
+      const trimmed = e.trim();
+      return trimmed ? [trimmed] : [];
+    })
   : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
 
 function getAdminApp(): App {
@@ -19,7 +19,7 @@ function getAdminApp(): App {
   return getApp();
 }
 
-export const auth = getAuth(getAdminApp());
+const auth = getAuth(getAdminApp());
 
 export interface AuthResult {
   email: string;

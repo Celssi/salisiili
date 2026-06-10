@@ -22,27 +22,85 @@ import {
 import { Field } from '@/components/ui/field';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
-import { useState, useEffect } from 'react';
+import { useEffect, useReducer } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { updateUserProfile, getUser } from '@/lib/firestore';
 import { User } from '@/types';
 import WorkoutProgramBuilder from './WorkoutProgramBuilder';
-import {
-  PageHeading,
-  PAGE_CONTAINER_PROPS,
-} from '@/components/ui/page-heading';
+import { PageHeading } from '@/components/ui/page-heading';
+import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { UserRound } from 'lucide-react';
+
+interface ProfileState {
+  userProfile: User | null;
+  weeklyFrequency: number;
+  defaultSets: number;
+  defaultReps: number;
+  loading: boolean;
+}
+
+type ProfileAction =
+  | { type: 'LOAD_PROFILE'; profile: User }
+  | { type: 'SET_WEEKLY_FREQUENCY'; value: number }
+  | { type: 'SET_DEFAULT_SETS'; value: number }
+  | { type: 'SET_DEFAULT_REPS'; value: number }
+  | { type: 'SAVE_START' }
+  | { type: 'SAVE_END'; profile: User | null };
+
+const initialProfileState: ProfileState = {
+  userProfile: null,
+  weeklyFrequency: 3,
+  defaultSets: 3,
+  defaultReps: 10,
+  loading: false,
+};
+
+function profileReducer(
+  state: ProfileState,
+  action: ProfileAction
+): ProfileState {
+  switch (action.type) {
+    case 'LOAD_PROFILE':
+      return {
+        ...state,
+        userProfile: action.profile,
+        weeklyFrequency: action.profile.weeklyGymFrequency || 3,
+        defaultSets: action.profile.defaultSets || 3,
+        defaultReps: action.profile.defaultReps || 10,
+      };
+    case 'SET_WEEKLY_FREQUENCY':
+      return { ...state, weeklyFrequency: action.value };
+    case 'SET_DEFAULT_SETS':
+      return { ...state, defaultSets: action.value };
+    case 'SET_DEFAULT_REPS':
+      return { ...state, defaultReps: action.value };
+    case 'SAVE_START':
+      return { ...state, loading: true };
+    case 'SAVE_END':
+      return action.profile
+        ? {
+            ...state,
+            loading: false,
+            userProfile: action.profile,
+            weeklyFrequency: action.profile.weeklyGymFrequency || 3,
+            defaultSets: action.profile.defaultSets || 3,
+            defaultReps: action.profile.defaultReps || 10,
+          }
+        : { ...state, loading: false };
+    default:
+      return state;
+  }
+}
 
 export default function ProfileView() {
   const helperTextFg = useColorModeValue('gray.500', 'gray.300');
   const { user } = useAuth();
-  const [userProfile, setUserProfile] = useState<User | null>(null);
-  const [weeklyFrequency, setWeeklyFrequency] = useState(3);
-  const [defaultSets, setDefaultSets] = useState(3);
-  const [defaultReps, setDefaultReps] = useState(10);
-  const [loading, setLoading] = useState(false);
-  // Initialize notification service
+  const [
+    { userProfile, weeklyFrequency, defaultSets, defaultReps, loading },
+    dispatchProfile,
+  ] = useReducer(profileReducer, initialProfileState);
+
   useEffect(() => {
     notificationService.init(toaster);
   }, []);
@@ -52,10 +110,7 @@ export default function ProfileView() {
       if (user?.email) {
         const profile = await getUser(user.email);
         if (profile) {
-          setUserProfile(profile);
-          setWeeklyFrequency(profile.weeklyGymFrequency || 3);
-          setDefaultSets(profile.defaultSets || 3);
-          setDefaultReps(profile.defaultReps || 10);
+          dispatchProfile({ type: 'LOAD_PROFILE', profile });
         }
       }
     };
@@ -65,7 +120,7 @@ export default function ProfileView() {
   const handleSave = async () => {
     if (!user?.email) return;
 
-    setLoading(true);
+    dispatchProfile({ type: 'SAVE_START' });
     try {
       await updateUserProfile(user.email, {
         weeklyGymFrequency: weeklyFrequency,
@@ -75,19 +130,12 @@ export default function ProfileView() {
 
       notificationService.profileUpdated();
 
-      // Reload profile
       const updatedProfile = await getUser(user.email);
-      if (updatedProfile) {
-        setUserProfile(updatedProfile);
-        setWeeklyFrequency(updatedProfile.weeklyGymFrequency || 3);
-        setDefaultSets(updatedProfile.defaultSets || 3);
-        setDefaultReps(updatedProfile.defaultReps || 10);
-      }
+      dispatchProfile({ type: 'SAVE_END', profile: updatedProfile });
     } catch (error) {
       console.error('Error updating profile:', error);
       notificationService.profileUpdateError();
-    } finally {
-      setLoading(false);
+      dispatchProfile({ type: 'SAVE_END', profile: null });
     }
   };
 
@@ -124,7 +172,10 @@ export default function ProfileView() {
                 <NumberInputRoot
                   value={weeklyFrequency?.toString() || ''}
                   onValueChange={({ value }) =>
-                    setWeeklyFrequency(parseInt(value) || 3)
+                    dispatchProfile({
+                      type: 'SET_WEEKLY_FREQUENCY',
+                      value: parseInt(value) || 3,
+                    })
                   }
                   min={1}
                   max={7}
@@ -141,7 +192,10 @@ export default function ProfileView() {
                   <NumberInputRoot
                     value={defaultSets?.toString() || ''}
                     onValueChange={({ value }) =>
-                      setDefaultSets(parseInt(value) || 3)
+                      dispatchProfile({
+                        type: 'SET_DEFAULT_SETS',
+                        value: parseInt(value) || 3,
+                      })
                     }
                     min={1}
                     max={10}
@@ -154,7 +208,10 @@ export default function ProfileView() {
                   <NumberInputRoot
                     value={defaultReps?.toString() || ''}
                     onValueChange={({ value }) =>
-                      setDefaultReps(parseInt(value) || 10)
+                      dispatchProfile({
+                        type: 'SET_DEFAULT_REPS',
+                        value: parseInt(value) || 10,
+                      })
                     }
                     min={1}
                     max={50}
@@ -219,7 +276,9 @@ export default function ProfileView() {
                 // Refresh user profile if needed
                 if (user?.email) {
                   getUser(user.email).then(profile => {
-                    if (profile) setUserProfile(profile);
+                    if (profile) {
+                      dispatchProfile({ type: 'LOAD_PROFILE', profile });
+                    }
                   });
                 }
               }}

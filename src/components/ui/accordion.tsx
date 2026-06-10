@@ -6,10 +6,10 @@ interface AccordionItemTriggerProps extends Accordion.ItemTriggerProps {
   indicatorPlacement?: 'start' | 'end';
 }
 
-export const AccordionItemTrigger = React.forwardRef<
-  HTMLButtonElement,
-  AccordionItemTriggerProps
->(function AccordionItemTrigger(props, ref) {
+export function AccordionItemTrigger({
+  ref,
+  ...props
+}: AccordionItemTriggerProps & { ref?: React.Ref<HTMLButtonElement> }) {
   const { children, indicatorPlacement = 'end', ...rest } = props;
   return (
     <Accordion.ItemTrigger {...rest} ref={ref}>
@@ -28,20 +28,20 @@ export const AccordionItemTrigger = React.forwardRef<
       )}
     </Accordion.ItemTrigger>
   );
-});
+}
 
 interface AccordionItemContentProps extends Accordion.ItemContentProps {}
 
-export const AccordionItemContent = React.forwardRef<
-  HTMLDivElement,
-  AccordionItemContentProps
->(function AccordionItemContent(props, ref) {
+export function AccordionItemContent({
+  ref,
+  ...props
+}: AccordionItemContentProps & { ref?: React.Ref<HTMLDivElement> }) {
   return (
     <Accordion.ItemContent>
       <Accordion.ItemBody {...props} ref={ref} />
     </Accordion.ItemContent>
   );
-});
+}
 
 export const AccordionRoot = Accordion.Root;
 export const AccordionItem = Accordion.Item;

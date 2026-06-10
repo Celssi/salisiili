@@ -9,36 +9,34 @@
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint .",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint . --fix",
     "update-cache": "node scripts/update-cache-version.js salisiili",
-    "sync-firestore-rules": "node scripts/sync-firestore-rules.js"
+    "sync-firestore-rules": "node scripts/sync-firestore-rules.js",
+    "doctor": "react-doctor"
   },
   "dependencies": {
-    "@chakra-ui/react": "^3.30.0",
-    "@chakra-ui/theme": "^3.4.6",
+    "@chakra-ui/react": "^3.36.0",
     "@emotion/react": "^11.14.0",
-    "@google-cloud/vertexai": "^1.10.0",
-    "date-fns": "^4.1.0",
-    "firebase": "^12.6.0",
-    "firebase-admin": "^13.6.1",
-    "framer-motion": "^12.38.0",
-    "lucide-react": "^0.556.0",
-    "next": "16.0.8",
+    "@google-cloud/vertexai": "^1.12.0",
+    "date-fns": "^4.4.0",
+    "firebase": "^12.14.0",
+    "firebase-admin": "^14.0.0",
+    "framer-motion": "^12.40.0",
+    "lucide-react": "^1.17.0",
+    "next": "16.2.9",
     "next-themes": "^0.4.6",
-    "react": "19.2.1",
-    "react-dom": "19.2.1",
-    "react-icons": "^5.5.0",
-    "react-use": "^17.6.0",
-    "typescript": "^5"
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "react-icons": "^5.6.0",
+    "typescript": "^6"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.5",
-    "@types/node": "^24",
+    "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "baseline-browser-mapping": "^2.10.17",
-    "eslint": "^9.39.4",
-    "eslint-config-next": "^16.2.3",
-    "prettier": "^3.7.4"
+    "oxlint": "^1.69.0",
+    "prettier": "^3.8.4",
+    "react-doctor": "^0.5.1"
   }
 }

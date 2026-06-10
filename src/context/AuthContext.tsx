@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, use, useEffect, useState } from 'react';
 import {
   User,
   signInWithPopup,
@@ -9,6 +9,10 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider, ALLOWED_EMAILS } from '@/lib/firebase';
 import { createUser } from '@/lib/firestore';
+
+function isAllowedUser(email: string | null): boolean {
+  return email ? ALLOWED_EMAILS.includes(email) : false;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -20,6 +24,32 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function signInWithGoogleImpl(): Promise<void> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    const userEmail = result.user.email;
+
+    if (!isAllowedUser(userEmail)) {
+      await firebaseSignOut(auth);
+      throw new Error(
+        'Pääsy estetty. Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.'
+      );
+    }
+  } catch (error) {
+    console.error('Error signing in with Google:', error);
+    throw error;
+  }
+}
+
+async function signOutImpl(): Promise<void> {
+  try {
+    await firebaseSignOut(auth);
+  } catch (error) {
+    console.error('Error signing out:', error);
+    throw error;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,7 +57,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async user => {
       if (user && isAllowedUser(user.email)) {
-        // Create or update user in Firestore
         try {
           await createUser({
             email: user.email!,
@@ -48,41 +77,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return unsubscribe;
   }, []);
 
-  const isAllowedUser = (email: string | null): boolean => {
-    return email ? ALLOWED_EMAILS.includes(email) : false;
-  };
-
-  const signInWithGoogle = async () => {
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const userEmail = result.user.email;
-
-      if (!isAllowedUser(userEmail)) {
-        await firebaseSignOut(auth);
-        throw new Error(
-          'Pääsy estetty. Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.'
-        );
-      }
-    } catch (error) {
-      console.error('Error signing in with Google:', error);
-      throw error;
-    }
-  };
-
-  const signOut = async () => {
-    try {
-      await firebaseSignOut(auth);
-    } catch (error) {
-      console.error('Error signing out:', error);
-      throw error;
-    }
-  };
-
   const value = {
     user,
     loading,
-    signInWithGoogle,
-    signOut,
+    signInWithGoogle: signInWithGoogleImpl,
+    signOut: signOutImpl,
     isAllowedUser,
   };
 
@@ -90,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
+  const context = use(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }

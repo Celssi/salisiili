@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { InputGroup } from '@/components/ui/input-group';
 import { Separator } from '@chakra-ui/react';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useReducer } from 'react';
 import {
   Search,
   Play,
@@ -47,10 +47,8 @@ import {
 } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { ExerciseVideoEmbed } from '@/components/ExerciseVideoEmbed';
-import {
-  PageHeading,
-  PAGE_CONTAINER_PROPS,
-} from '@/components/ui/page-heading';
+import { PageHeading } from '@/components/ui/page-heading';
+import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 
 const MuscleGroupFilterSelect = chakra('select', {
   base: {
@@ -117,6 +115,41 @@ const capitalizeEquipment = (equipment: string | undefined): string => {
   return equipment.charAt(0).toUpperCase() + equipment.slice(1);
 };
 
+interface ExerciseStatsState {
+  exerciseStats: { lastWeight: number; maxWeight: number } | null;
+  exerciseProgress: { date: Timestamp; maxWeight: number }[];
+}
+
+type ExerciseStatsAction =
+  | { type: 'RESET' }
+  | {
+      type: 'LOAD_SUCCESS';
+      stats: { lastWeight: number; maxWeight: number } | null;
+      progress: { date: Timestamp; maxWeight: number }[];
+    };
+
+const initialExerciseStatsState: ExerciseStatsState = {
+  exerciseStats: null,
+  exerciseProgress: [],
+};
+
+function exerciseStatsReducer(
+  state: ExerciseStatsState,
+  action: ExerciseStatsAction
+): ExerciseStatsState {
+  switch (action.type) {
+    case 'RESET':
+      return initialExerciseStatsState;
+    case 'LOAD_SUCCESS':
+      return {
+        exerciseStats: action.stats,
+        exerciseProgress: action.progress,
+      };
+    default:
+      return state;
+  }
+}
+
 interface ExerciseDetailModalProps {
   exercise: Exercise | null;
   isOpen: boolean;
@@ -129,55 +162,51 @@ function ExerciseDetailModal({
   onClose,
 }: ExerciseDetailModalProps) {
   const { user } = useAuth();
-  const [exerciseStats, setExerciseStats] = useState<{
-    lastWeight: number;
-    maxWeight: number;
-  } | null>(null);
-  const [exerciseProgress, setExerciseProgress] = useState<
-    { date: Timestamp; maxWeight: number }[]
-  >([]);
+  const [{ exerciseStats, exerciseProgress }, dispatchStats] = useReducer(
+    exerciseStatsReducer,
+    initialExerciseStatsState
+  );
   const bodyText = useColorModeValue('gray.700', 'gray.200');
   const metaText = useColorModeValue('gray.600', 'gray.300');
   const subtleText = useColorModeValue('gray.500', 'gray.400');
 
   useEffect(() => {
-    if (
-      isOpen &&
-      exercise &&
-      user?.email &&
-      exercise.equipment !== 'kehonpaino' &&
-      exercise.equipment !== 'ei välineitä'
-    ) {
-      let cancelled = false;
-      queueMicrotask(() => {
-        setExerciseStats(null);
-        setExerciseProgress([]);
-      });
-      Promise.all([
-        getUserExerciseStats(user.email, exercise.id),
-        getExerciseProgressHistory(user.email, exercise.id, 10),
-      ])
-        .then(([stats, progress]) => {
-          if (!cancelled) {
-            setExerciseStats(
-              stats
-                ? { lastWeight: stats.lastWeight, maxWeight: stats.maxWeight }
-                : null
-            );
-            setExerciseProgress(progress || []);
-          }
-        })
-        .catch(err => console.error('Error fetching exercise stats:', err));
-      return () => {
-        cancelled = true;
-      };
-    } else if (!isOpen) {
-      queueMicrotask(() => {
-        setExerciseStats(null);
-        setExerciseProgress([]);
-      });
+    if (!isOpen || !exercise) {
+      dispatchStats({ type: 'RESET' });
+      return;
     }
-  }, [isOpen, exercise?.id, exercise?.equipment, user?.email]);
+
+    if (
+      !user?.email ||
+      exercise.equipment === 'kehonpaino' ||
+      exercise.equipment === 'ei välineitä'
+    ) {
+      dispatchStats({ type: 'RESET' });
+      return;
+    }
+
+    let cancelled = false;
+    Promise.all([
+      getUserExerciseStats(user.email, exercise.id),
+      getExerciseProgressHistory(user.email, exercise.id, 10),
+    ])
+      .then(([stats, progress]) => {
+        if (!cancelled) {
+          dispatchStats({
+            type: 'LOAD_SUCCESS',
+            stats: stats
+              ? { lastWeight: stats.lastWeight, maxWeight: stats.maxWeight }
+              : null,
+            progress: progress || [],
+          });
+        }
+      })
+      .catch(err => console.error('Error fetching exercise stats:', err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, exercise, user?.email]);
 
   if (!exercise) return null;
 
@@ -213,11 +242,11 @@ function ExerciseDetailModal({
                   Lihasryhmät:
                 </Text>
                 <Flex wrap="wrap" gap={2}>
-                  {exercise.muscle_groups.map((muscle, index) => {
+                  {exercise.muscle_groups.map(muscle => {
                     const translatedMuscle = translateMuscleGroup(muscle);
                     return (
                       <Badge
-                        key={index}
+                        key={muscle}
                         colorPalette={getMuscleGroupColor(muscle)}
                         variant="subtle"
                       >
@@ -271,9 +300,9 @@ function ExerciseDetailModal({
                               Viimeisimmät treenit:
                             </Text>
                             <VStack gap={1} align="stretch">
-                              {exerciseProgress.map((p, i) => (
+                              {exerciseProgress.map(p => (
                                 <HStack
-                                  key={i}
+                                  key={`${p.date?.toMillis?.() ?? p.date?.seconds}-${p.maxWeight}`}
                                   justify="space-between"
                                   fontSize="sm"
                                 >
@@ -363,11 +392,11 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
             </Flex>
 
             <Flex wrap="wrap" gap={1} align="center">
-              {exercise.muscle_groups.map((muscle, index) => {
+              {exercise.muscle_groups.map(muscle => {
                 const translatedMuscle = translateMuscleGroup(muscle);
                 return (
                   <Badge
-                    key={index}
+                    key={muscle}
                     size="sm"
                     colorPalette={getMuscleGroupColor(muscle)}
                     variant="subtle"

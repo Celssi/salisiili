@@ -9,7 +9,7 @@ interface Item {
   disabled?: boolean;
 }
 
-export interface SegmentedControlProps extends SegmentGroup.RootProps {
+interface SegmentedControlProps extends SegmentGroup.RootProps {
   items: Array<string | Item>;
 }
 
@@ -20,10 +20,10 @@ function normalize(items: Array<string | Item>): Item[] {
   });
 }
 
-export const SegmentedControl = React.forwardRef<
-  HTMLDivElement,
-  SegmentedControlProps
->(function SegmentedControl(props, ref) {
+export function SegmentedControl({
+  ref,
+  ...props
+}: SegmentedControlProps & { ref?: React.Ref<HTMLDivElement> }) {
   const { items, ...rest } = props;
   const data = React.useMemo(() => normalize(items), [items]);
 
@@ -44,4 +44,4 @@ export const SegmentedControl = React.forwardRef<
       </For>
     </SegmentGroup.Root>
   );
-});
+}

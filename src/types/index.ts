@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 
 // Muscle group translations
-export const MUSCLE_GROUP_TRANSLATIONS: Record<string, string> = {
+const MUSCLE_GROUP_TRANSLATIONS: Record<string, string> = {
   biceps: 'hauikset',
   triceps: 'ojentajat',
   shoulders: 'olkapäät',

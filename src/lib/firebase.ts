@@ -43,10 +43,8 @@ export const db = getFirestore(app);
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
 export const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv
-      .split(',')
-      .map(e => e.trim())
-      .filter(Boolean)
+  ? allowedEmailsEnv.split(',').flatMap(e => {
+      const trimmed = e.trim();
+      return trimmed ? [trimmed] : [];
+    })
   : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
-
-export default app;

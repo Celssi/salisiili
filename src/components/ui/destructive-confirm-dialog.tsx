@@ -13,7 +13,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 
-export interface DestructiveConfirmDialogProps {
+interface DestructiveConfirmDialogProps {
   open: boolean;
   onOpenChange: (details: { open: boolean }) => void;
   title: string;

@@ -1,9 +1,9 @@
 import { CreateToasterReturn } from '@chakra-ui/react';
 
 // Notification types
-export type NotificationType = 'success' | 'error' | 'warning' | 'info';
+type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
-export interface NotificationOptions {
+interface NotificationOptions {
   title: string;
   description?: string;
   duration?: number;
@@ -18,7 +18,7 @@ const TYPE_DURATIONS: Record<NotificationType, number> = {
   info: 3000,
 };
 
-export class NotificationService {
+class NotificationService {
   private toaster: CreateToasterReturn | null = null;
 
   // Initialize the service with the toaster

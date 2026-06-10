@@ -19,7 +19,7 @@ import { db } from './firebase';
 import { User, Workout, UserExerciseStats, WorkoutProgram } from '@/types';
 
 // Collections
-export const COLLECTIONS = {
+const COLLECTIONS = {
   USERS: 'users',
   WORKOUTS: 'workouts',
   EXERCISE_STATS: 'exercise_stats',
@@ -132,9 +132,7 @@ export const deleteWorkout = async (workoutId: string) => {
   await deleteDoc(workoutRef);
 };
 
-export const getWorkout = async (
-  workoutId: string
-): Promise<Workout | null> => {
+const getWorkout = async (workoutId: string): Promise<Workout | null> => {
   const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
   const workoutSnap = await getDoc(workoutRef);
 
@@ -391,7 +389,7 @@ export const getExerciseProgressHistory = async (
 };
 
 // Listen to a specific workout for real-time updates
-export const subscribeToWorkout = (
+const subscribeToWorkout = (
   workoutId: string,
   callback: (workout: Workout | null) => void
 ) => {

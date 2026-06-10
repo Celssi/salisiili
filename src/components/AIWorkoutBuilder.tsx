@@ -1,23 +1,15 @@
 'use client';
 
 import {
-  Box,
   Button,
   Heading,
   VStack,
   HStack,
   Text,
   Card,
-  Stack,
-  Textarea,
-  useDisclosure,
-  Badge,
   SimpleGrid,
+  useDisclosure,
 } from '@chakra-ui/react';
-import {
-  NumberInputRoot,
-  NumberInputField,
-} from '@/components/ui/number-input';
 import {
   DialogRoot,
   DialogContent,
@@ -27,13 +19,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Alert } from '@/components/ui/alert';
-import { Field } from '@/components/ui/field';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
 import { BRAND_THEME_COLOR } from '@/lib/brand';
-import { useState, useEffect } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { Brain, Zap, Target, Calendar, Dumbbell } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -43,9 +33,88 @@ import {
 import { UserGoals } from '@/lib/vertexai';
 import { getUser } from '@/lib/firestore';
 import { User } from '@/types';
+import {
+  WorkoutBuilderStep1,
+  WorkoutBuilderStep2,
+  WorkoutBuilderStep3,
+} from '@/components/ai-workout-builder/WorkoutBuilderSteps';
 
 interface AIWorkoutBuilderProps {
   onProgramCreated: () => void;
+}
+
+const DEFAULT_USER_GOALS: UserGoals = {
+  fitnessLevel: 'intermediate',
+  primaryGoals: ['muscle_gain'],
+  availableDays: 3,
+  sessionDuration: 60,
+  equipmentAccess: ['dumbbells', 'machines', 'cables'],
+  injuries: [],
+  preferredMuscleGroups: [],
+};
+
+interface BuilderState {
+  step: number;
+  userGoals: UserGoals;
+}
+
+type BuilderAction =
+  | { type: 'RESET' }
+  | { type: 'PREV_STEP' }
+  | { type: 'NEXT_STEP' }
+  | { type: 'SET_GOALS'; goals: UserGoals }
+  | {
+      type: 'UPDATE_GOAL';
+      field: keyof UserGoals;
+      value: UserGoals[keyof UserGoals] | string;
+    }
+  | { type: 'MERGE_PROFILE'; profile: User };
+
+const initialBuilderState: BuilderState = {
+  step: 1,
+  userGoals: DEFAULT_USER_GOALS,
+};
+
+function builderReducer(
+  state: BuilderState,
+  action: BuilderAction
+): BuilderState {
+  switch (action.type) {
+    case 'RESET':
+      return initialBuilderState;
+    case 'PREV_STEP':
+      return { ...state, step: Math.max(1, state.step - 1) };
+    case 'NEXT_STEP':
+      return { ...state, step: Math.min(3, state.step + 1) };
+    case 'SET_GOALS':
+      return { ...state, userGoals: action.goals };
+    case 'UPDATE_GOAL':
+      return {
+        ...state,
+        userGoals: { ...state.userGoals, [action.field]: action.value },
+      };
+    case 'MERGE_PROFILE': {
+      const existingGoals = extractUserGoalsFromProfile(action.profile);
+      return {
+        ...state,
+        userGoals: {
+          ...state.userGoals,
+          ...existingGoals,
+          fitnessLevel:
+            action.profile.fitnessLevel || state.userGoals.fitnessLevel,
+          primaryGoals:
+            action.profile.primaryGoals || state.userGoals.primaryGoals,
+          equipmentAccess:
+            action.profile.equipmentAccess || state.userGoals.equipmentAccess,
+          injuries: action.profile.injuries || state.userGoals.injuries,
+          currentWeight: action.profile.currentWeight,
+          targetWeight: action.profile.targetWeight,
+        },
+      };
+    }
+    default:
+      return state;
+  }
 }
 
 export default function AIWorkoutBuilder({
@@ -53,29 +122,22 @@ export default function AIWorkoutBuilder({
 }: AIWorkoutBuilderProps) {
   const { user } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
-  const [userGoals, setUserGoals] = useState<UserGoals>({
-    fitnessLevel: 'intermediate',
-    primaryGoals: ['muscle_gain'],
-    availableDays: 3,
-    sessionDuration: 60,
-    equipmentAccess: ['dumbbells', 'machines', 'cables'],
-    injuries: [],
-    preferredMuscleGroups: [],
-  });
-  const [, setUserProfile] = useState<User | null>(null);
-  const [step, setStep] = useState(1);
-  // Initialize notification service
+  const [{ step, userGoals }, dispatch] = useReducer(
+    builderReducer,
+    initialBuilderState
+  );
+
   useEffect(() => {
     notificationService.init(toaster);
   }, []);
 
   const { open, onOpen, onClose } = useDisclosure();
 
-  const handleGoalChange = (field: keyof UserGoals, value: any) => {
-    setUserGoals(prev => ({
-      ...prev,
-      [field]: value,
-    }));
+  const handleGoalChange = (
+    field: keyof UserGoals,
+    value: UserGoals[keyof UserGoals] | string
+  ) => {
+    dispatch({ type: 'UPDATE_GOAL', field, value });
   };
 
   const generateWorkoutProgram = async () => {
@@ -112,19 +174,7 @@ export default function AIWorkoutBuilder({
     try {
       const profile = await getUser(user.email!);
       if (profile) {
-        setUserProfile(profile);
-        // Pre-fill form with existing user data
-        const existingGoals = extractUserGoalsFromProfile(profile);
-        setUserGoals(prev => ({
-          ...prev,
-          ...existingGoals,
-          fitnessLevel: profile.fitnessLevel || prev.fitnessLevel,
-          primaryGoals: profile.primaryGoals || prev.primaryGoals,
-          equipmentAccess: profile.equipmentAccess || prev.equipmentAccess,
-          injuries: profile.injuries || prev.injuries,
-          currentWeight: profile.currentWeight,
-          targetWeight: profile.targetWeight,
-        }));
+        dispatch({ type: 'MERGE_PROFILE', profile });
       }
     } catch (error) {
       console.error('Error loading user profile:', error);
@@ -132,360 +182,19 @@ export default function AIWorkoutBuilder({
   };
 
   const handleOpenModal = () => {
-    setStep(1); // Reset to first step when opening
+    dispatch({ type: 'RESET' });
     loadUserProfile();
     onOpen();
   };
 
   const handleCloseModal = () => {
-    setStep(1); // Reset to first step when closing
+    dispatch({ type: 'RESET' });
     onClose();
   };
 
-  const renderStep1 = () => (
-    <VStack gap={6} align="stretch" w="full">
-      <Box>
-        <Heading size="md" mb={4}>
-          Perustiedot
-        </Heading>
-
-        <VStack gap={4}>
-          <Field label="Kuntotasosi">
-            <select
-              value={userGoals.fitnessLevel || ''}
-              onChange={e => handleGoalChange('fitnessLevel', e.target.value)}
-              style={{
-                padding: '8px 12px',
-                paddingRight: '48px',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                width: '100%',
-                fontSize: '14px',
-                appearance: 'none',
-                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
-                backgroundPosition: 'right 12px center',
-                backgroundRepeat: 'no-repeat',
-                backgroundSize: '16px',
-              }}
-            >
-              <option value="">Valitse kuntotaso</option>
-              <option value="beginner">Aloittelija</option>
-              <option value="intermediate">Keskitaso</option>
-              <option value="advanced">Edistynyt</option>
-            </select>
-          </Field>
-
-          <Field label="Ensisijaiset tavoitteesi">
-            <Stack gap={2}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.primaryGoals?.includes('strength')}
-                  onChange={e => {
-                    const currentGoals = userGoals.primaryGoals || [];
-                    const newGoals = e.target.checked
-                      ? [...currentGoals, 'strength']
-                      : currentGoals.filter(g => g !== 'strength');
-                    handleGoalChange('primaryGoals', newGoals);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Voiman kehittäminen
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.primaryGoals?.includes('muscle_gain')}
-                  onChange={e => {
-                    const currentGoals = userGoals.primaryGoals || [];
-                    const newGoals = e.target.checked
-                      ? [...currentGoals, 'muscle_gain']
-                      : currentGoals.filter(g => g !== 'muscle_gain');
-                    handleGoalChange('primaryGoals', newGoals);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Lihasmassan kasvattaminen
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.primaryGoals?.includes('endurance')}
-                  onChange={e => {
-                    const currentGoals = userGoals.primaryGoals || [];
-                    const newGoals = e.target.checked
-                      ? [...currentGoals, 'endurance']
-                      : currentGoals.filter(g => g !== 'endurance');
-                    handleGoalChange('primaryGoals', newGoals);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Kestävyyden parantaminen
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.primaryGoals?.includes('weight_loss')}
-                  onChange={e => {
-                    const currentGoals = userGoals.primaryGoals || [];
-                    const newGoals = e.target.checked
-                      ? [...currentGoals, 'weight_loss']
-                      : currentGoals.filter(g => g !== 'weight_loss');
-                    handleGoalChange('primaryGoals', newGoals);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Painonpudotus
-              </label>
-            </Stack>
-          </Field>
-
-          <Field label="Harjoituspäivät viikossa">
-            <NumberInputRoot
-              min={1}
-              max={7}
-              value={userGoals.availableDays?.toString() || ''}
-              onValueChange={({ value }) =>
-                handleGoalChange('availableDays', parseInt(value) || 1)
-              }
-            >
-              <NumberInputField />
-            </NumberInputRoot>
-          </Field>
-
-          <Field label="Harjoitusaika (min)">
-            <NumberInputRoot
-              min={15}
-              max={180}
-              step={15}
-              value={userGoals.sessionDuration?.toString() || ''}
-              onValueChange={({ value }) =>
-                handleGoalChange('sessionDuration', parseInt(value) || 15)
-              }
-            >
-              <NumberInputField />
-            </NumberInputRoot>
-          </Field>
-        </VStack>
-      </Box>
-    </VStack>
-  );
-
-  const renderStep2 = () => (
-    <VStack gap={6} align="stretch">
-      <Box>
-        <Heading size="md" mb={4}>
-          Varusteet ja rajoitteet
-        </Heading>
-
-        <VStack gap={4}>
-          <Field label="Käytettävissä olevat varusteet">
-            <SimpleGrid columns={2} gap={2}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.equipmentAccess?.includes('dumbbells')}
-                  onChange={e => {
-                    const currentEquipment = userGoals.equipmentAccess || [];
-                    const newEquipment = e.target.checked
-                      ? [...currentEquipment, 'dumbbells']
-                      : currentEquipment.filter(eq => eq !== 'dumbbells');
-                    handleGoalChange('equipmentAccess', newEquipment);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Käsipainot
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.equipmentAccess?.includes('barbells')}
-                  onChange={e => {
-                    const currentEquipment = userGoals.equipmentAccess || [];
-                    const newEquipment = e.target.checked
-                      ? [...currentEquipment, 'barbells']
-                      : currentEquipment.filter(eq => eq !== 'barbells');
-                    handleGoalChange('equipmentAccess', newEquipment);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Tangot
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.equipmentAccess?.includes('machines')}
-                  onChange={e => {
-                    const currentEquipment = userGoals.equipmentAccess || [];
-                    const newEquipment = e.target.checked
-                      ? [...currentEquipment, 'machines']
-                      : currentEquipment.filter(eq => eq !== 'machines');
-                    handleGoalChange('equipmentAccess', newEquipment);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Laitteet
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.equipmentAccess?.includes('cables')}
-                  onChange={e => {
-                    const currentEquipment = userGoals.equipmentAccess || [];
-                    const newEquipment = e.target.checked
-                      ? [...currentEquipment, 'cables']
-                      : currentEquipment.filter(eq => eq !== 'cables');
-                    handleGoalChange('equipmentAccess', newEquipment);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Taljat
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={userGoals.equipmentAccess?.includes('bodyweight')}
-                  onChange={e => {
-                    const currentEquipment = userGoals.equipmentAccess || [];
-                    const newEquipment = e.target.checked
-                      ? [...currentEquipment, 'bodyweight']
-                      : currentEquipment.filter(eq => eq !== 'bodyweight');
-                    handleGoalChange('equipmentAccess', newEquipment);
-                  }}
-                  style={{ marginRight: '8px' }}
-                />
-                Oma keho
-              </label>
-            </SimpleGrid>
-          </Field>
-
-          <Field label="Vammat tai rajoitteet (valinnainen)">
-            <Textarea
-              placeholder="Kerro mahdollisista vammoista tai rajoitteista..."
-              value={userGoals.injuries?.join(', ') || ''}
-              onChange={e =>
-                handleGoalChange(
-                  'injuries',
-                  e.target.value
-                    .split(',')
-                    .map(s => s.trim())
-                    .filter(s => s)
-                )
-              }
-            />
-          </Field>
-
-          <HStack gap={4} width="100%">
-            <Field label="Nykyinen paino (kg)">
-              <NumberInputRoot
-                min={30}
-                max={200}
-                value={userGoals.currentWeight?.toString() || ''}
-                onValueChange={({ value }) =>
-                  handleGoalChange(
-                    'currentWeight',
-                    parseInt(value) || undefined
-                  )
-                }
-              >
-                <NumberInputField placeholder="Valinnainen" />
-              </NumberInputRoot>
-            </Field>
-
-            <Field label="Tavoitepaino (kg)">
-              <NumberInputRoot
-                min={30}
-                max={200}
-                value={userGoals.targetWeight?.toString() || ''}
-                onValueChange={({ value }) =>
-                  handleGoalChange('targetWeight', parseInt(value) || undefined)
-                }
-              >
-                <NumberInputField placeholder="Valinnainen" />
-              </NumberInputRoot>
-            </Field>
-          </HStack>
-        </VStack>
-      </Box>
-    </VStack>
-  );
-
-  const renderStep3 = () => (
-    <VStack gap={6} align="stretch">
-      <Box>
-        <Heading size="md" mb={4}>
-          Yhteenveto
-        </Heading>
-
-        <Card.Root>
-          <Card.Body>
-            <VStack gap={3} align="start">
-              <HStack>
-                <Badge colorPalette="blue">Kuntotaso:</Badge>
-                <Text>
-                  {userGoals.fitnessLevel === 'beginner'
-                    ? 'Aloittelija'
-                    : userGoals.fitnessLevel === 'intermediate'
-                      ? 'Keskitaso'
-                      : 'Edistynyt'}
-                </Text>
-              </HStack>
-
-              <HStack>
-                <Badge colorPalette="green">Tavoitteet:</Badge>
-                <Text>
-                  {userGoals.primaryGoals
-                    ?.map(goal => {
-                      const goalMap: Record<string, string> = {
-                        strength: 'Voima',
-                        muscle_gain: 'Lihasmassa',
-                        endurance: 'Kestävyys',
-                        weight_loss: 'Painonpudotus',
-                      };
-                      return goalMap[goal] || goal;
-                    })
-                    .join(', ')}
-                </Text>
-              </HStack>
-
-              <HStack>
-                <Badge colorPalette="purple">Harjoittelu:</Badge>
-                <Text>
-                  {userGoals.availableDays} päivää/viikko,{' '}
-                  {userGoals.sessionDuration} min/kerta
-                </Text>
-              </HStack>
-
-              <HStack>
-                <Badge colorPalette="orange">Varusteet:</Badge>
-                <Text>
-                  {userGoals.equipmentAccess
-                    ?.map(eq => {
-                      const equipMap: Record<string, string> = {
-                        dumbbells: 'Käsipainot',
-                        barbells: 'Tangot',
-                        machines: 'Laitteet',
-                        cables: 'Taljat',
-                        bodyweight: 'Oma keho',
-                      };
-                      return equipMap[eq] || eq;
-                    })
-                    .join(', ')}
-                </Text>
-              </HStack>
-            </VStack>
-          </Card.Body>
-        </Card.Root>
-
-        <Alert status="info" mt={4} title="Info">
-          <Text fontSize="sm">
-            AI luo sinulle henkilökohtaisen harjoitusohjelman näiden tietojen
-            perusteella. Ohjelma mukautuu automaattisesti edistymisesi mukaan.
-          </Text>
-        </Alert>
-      </Box>
-    </VStack>
-  );
+  const canProceedFromStep1 =
+    !!userGoals.fitnessLevel && !!userGoals.primaryGoals?.length;
+  const canProceedFromStep2 = !!userGoals.equipmentAccess?.length;
 
   return (
     <>
@@ -535,7 +244,7 @@ export default function AIWorkoutBuilder({
 
       <DialogRoot
         open={open}
-        onOpenChange={({ open }) => !open && handleCloseModal()}
+        onOpenChange={({ open: isOpen }) => !isOpen && handleCloseModal()}
         size="xl"
       >
         <DialogContent>
@@ -558,9 +267,19 @@ export default function AIWorkoutBuilder({
                 <ProgressBar />
               </ProgressRoot>
 
-              {step === 1 && renderStep1()}
-              {step === 2 && renderStep2()}
-              {step === 3 && renderStep3()}
+              {step === 1 && (
+                <WorkoutBuilderStep1
+                  userGoals={userGoals}
+                  onGoalChange={handleGoalChange}
+                />
+              )}
+              {step === 2 && (
+                <WorkoutBuilderStep2
+                  userGoals={userGoals}
+                  onGoalChange={handleGoalChange}
+                />
+              )}
+              {step === 3 && <WorkoutBuilderStep3 userGoals={userGoals} />}
             </VStack>
           </DialogBody>
           <DialogFooter>
@@ -568,7 +287,7 @@ export default function AIWorkoutBuilder({
               {step > 1 && (
                 <Button
                   variant="ghost"
-                  onClick={() => setStep(step - 1)}
+                  onClick={() => dispatch({ type: 'PREV_STEP' })}
                   disabled={isGenerating}
                 >
                   Takaisin
@@ -578,12 +297,10 @@ export default function AIWorkoutBuilder({
               {step < 3 ? (
                 <Button
                   colorPalette="blue"
-                  onClick={() => setStep(step + 1)}
+                  onClick={() => dispatch({ type: 'NEXT_STEP' })}
                   disabled={
-                    (step === 1 &&
-                      (!userGoals.fitnessLevel ||
-                        !userGoals.primaryGoals?.length)) ||
-                    (step === 2 && !userGoals.equipmentAccess?.length)
+                    (step === 1 && !canProceedFromStep1) ||
+                    (step === 2 && !canProceedFromStep2)
                   }
                 >
                   Seuraava

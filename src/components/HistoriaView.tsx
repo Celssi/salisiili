@@ -12,10 +12,8 @@ import {
   useDisclosure,
 } from '@chakra-ui/react';
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
-import {
-  PageHeading,
-  PAGE_CONTAINER_PROPS,
-} from '@/components/ui/page-heading';
+import { PageHeading } from '@/components/ui/page-heading';
+import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
@@ -28,6 +26,11 @@ import { format } from 'date-fns';
 import { fi } from 'date-fns/locale';
 
 const MAX_WORKOUTS = 100;
+
+function getExerciseName(exerciseId: string): string {
+  const exercise = DEFAULT_EXERCISES.find(ex => ex.id === exerciseId);
+  return exercise?.name || exerciseId;
+}
 
 export default function HistoriaView() {
   const { user } = useAuth();
@@ -81,11 +84,6 @@ export default function HistoriaView() {
       console.error('Error deleting workout:', error);
       notificationService.deleteError();
     }
-  };
-
-  const getExerciseName = (exerciseId: string): string => {
-    const exercise = DEFAULT_EXERCISES.find(ex => ex.id === exerciseId);
-    return exercise?.name || exerciseId;
   };
 
   const toggleExpand = (workoutId: string) => {
@@ -191,9 +189,9 @@ export default function HistoriaView() {
                         borderColor={expandedSectionBorder}
                       >
                         <VStack gap={1} align="stretch">
-                          {workout.exercises.map((ex, idx) => (
+                          {workout.exercises.map(ex => (
                             <Text
-                              key={idx}
+                              key={ex.exerciseId}
                               fontSize="xs"
                               color={secondaryTextFg}
                               lineClamp={1}

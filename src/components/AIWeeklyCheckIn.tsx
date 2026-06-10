@@ -8,10 +8,8 @@ import {
   VStack,
   HStack,
   Text,
-  Textarea,
   useDisclosure,
 } from '@chakra-ui/react';
-import { Slider } from '@/components/ui/slider';
 import {
   DialogRoot,
   DialogContent,
@@ -21,23 +19,13 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Alert } from '@/components/ui/alert';
-import { Field } from '@/components/ui/field';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
 import { toaster } from '@/components/ui/toaster';
 import { notificationService } from '@/lib/notificationService';
 import { BRAND_THEME_COLOR } from '@/lib/brand';
-import { useState, useEffect } from 'react';
+import { useEffect, useReducer } from 'react';
 import { useColorModeValue } from '@/components/ui/color-mode';
-import {
-  MessageCircle,
-  TrendingUp,
-  Calendar,
-  CheckCircle,
-  AlertTriangle,
-  ThumbsUp,
-} from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
   performWeeklyCheckIn,
@@ -47,15 +35,95 @@ import {
 import { UserGoals } from '@/lib/vertexai';
 import { getUser, getActiveWorkoutProgram } from '@/lib/firestore';
 import { User } from '@/types';
-import type {
-  WeeklyCheckInAIResponse,
-  WeeklyCheckInWeightAdjustment,
-  WeeklyCheckInSetRepAdjustment,
-  WeeklyCheckInExerciseChange,
-} from '@/types/ai';
+import type { WeeklyCheckInAIResponse } from '@/types/ai';
+import {
+  CheckInStep1,
+  CheckInStep2,
+  CheckInStep3,
+  CheckInRecommendations,
+} from '@/components/ai-weekly-check-in/CheckInWizardSteps';
 
 interface AIWeeklyCheckInProps {
   onCheckInComplete: () => void;
+}
+
+const DEFAULT_CHECK_IN_ANSWERS: WeeklyCheckInQuestions = {
+  difficultyRating: 5,
+  enjoymentRating: 5,
+  energyLevel: 5,
+  progressSatisfaction: 5,
+  challenges: '',
+  achievements: '',
+  goalsChanged: false,
+  newGoals: '',
+};
+
+interface CheckInState {
+  step: number;
+  checkInAnswers: WeeklyCheckInQuestions;
+  recommendations: WeeklyCheckInAIResponse | null;
+  isSubmitting: boolean;
+  userProfile: User | null;
+  isLoading: boolean;
+}
+
+type CheckInAction =
+  | { type: 'RESET' }
+  | { type: 'PREV_STEP' }
+  | { type: 'NEXT_STEP' }
+  | { type: 'SET_RECOMMENDATIONS'; payload: WeeklyCheckInAIResponse | null }
+  | {
+      type: 'UPDATE_ANSWER';
+      field: keyof WeeklyCheckInQuestions;
+      value: WeeklyCheckInQuestions[keyof WeeklyCheckInQuestions];
+    }
+  | { type: 'FETCH_COMPLETE'; profile: User | null; isLoading: boolean }
+  | { type: 'SUBMIT_START' }
+  | { type: 'SUBMIT_END' };
+
+const initialCheckInState: CheckInState = {
+  step: 1,
+  checkInAnswers: DEFAULT_CHECK_IN_ANSWERS,
+  recommendations: null,
+  isSubmitting: false,
+  userProfile: null,
+  isLoading: false,
+};
+
+function checkInReducer(
+  state: CheckInState,
+  action: CheckInAction
+): CheckInState {
+  switch (action.type) {
+    case 'RESET':
+      return initialCheckInState;
+    case 'PREV_STEP':
+      return { ...state, step: Math.max(1, state.step - 1) };
+    case 'NEXT_STEP':
+      return { ...state, step: Math.min(4, state.step + 1) };
+    case 'SET_RECOMMENDATIONS':
+      return { ...state, recommendations: action.payload, step: 4 };
+    case 'UPDATE_ANSWER':
+      return {
+        ...state,
+        checkInAnswers: {
+          ...state.checkInAnswers,
+          [action.field]: action.value,
+        },
+      };
+    case 'FETCH_COMPLETE':
+      return {
+        ...state,
+        userProfile: action.profile,
+        isLoading: action.isLoading,
+      };
+    case 'SUBMIT_START':
+      return { ...state, isSubmitting: true };
+    case 'SUBMIT_END':
+      return { ...state, isSubmitting: false };
+    default:
+      return state;
+  }
 }
 
 export default function AIWeeklyCheckIn({
@@ -64,25 +132,16 @@ export default function AIWeeklyCheckIn({
   const secondaryTextFg = useColorModeValue('gray.600', 'gray.200');
   const tertiaryTextFg = useColorModeValue('gray.500', 'gray.300');
   const { user } = useAuth();
-  const [userProfile, setUserProfile] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [step, setStep] = useState(1);
-  const [recommendations, setRecommendations] =
-    useState<WeeklyCheckInAIResponse | null>(null);
+  const [state, dispatch] = useReducer(checkInReducer, initialCheckInState);
+  const {
+    step,
+    checkInAnswers,
+    recommendations,
+    isSubmitting,
+    userProfile,
+    isLoading,
+  } = state;
 
-  const [checkInAnswers, setCheckInAnswers] = useState<WeeklyCheckInQuestions>({
-    difficultyRating: 5,
-    enjoymentRating: 5,
-    energyLevel: 5,
-    progressSatisfaction: 5,
-    challenges: '',
-    achievements: '',
-    goalsChanged: false,
-    newGoals: '',
-  });
-
-  // Initialize notification service
   useEffect(() => {
     notificationService.init(toaster);
   }, []);
@@ -90,82 +149,65 @@ export default function AIWeeklyCheckIn({
   const { open, onOpen, onClose } = useDisclosure();
 
   const handleClose = () => {
-    // Reset wizard state when closing
-    setStep(1);
-    setRecommendations(null);
-    setIsSubmitting(false);
-    // Reset form answers to defaults
-    setCheckInAnswers({
-      difficultyRating: 5,
-      enjoymentRating: 5,
-      energyLevel: 5,
-      progressSatisfaction: 5,
-      challenges: '',
-      achievements: '',
-      goalsChanged: false,
-      newGoals: '',
-    });
+    dispatch({ type: 'RESET' });
     onClose();
   };
 
-  // Fetch user profile when dialog opens (needed for submitCheckIn)
   useEffect(() => {
-    if (open && user?.email) {
-      let cancelled = false;
-      setIsLoading(true);
-      Promise.all([getUser(user.email), getActiveWorkoutProgram(user.email)])
-        .then(([profile]) => {
-          if (!cancelled) {
-            setUserProfile(profile);
-          }
-        })
-        .catch(err => console.error('Error fetching profile:', err))
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
+    if (!open || !user?.email) return;
+
+    let cancelled = false;
+    dispatch({ type: 'FETCH_COMPLETE', profile: null, isLoading: true });
+
+    Promise.all([getUser(user.email), getActiveWorkoutProgram(user.email)])
+      .then(([profile]) => {
+        if (!cancelled) {
+          dispatch({
+            type: 'FETCH_COMPLETE',
+            profile,
+            isLoading: false,
+          });
+        }
+      })
+      .catch(err => {
+        console.error('Error fetching profile:', err);
+        if (!cancelled) {
+          dispatch({ type: 'FETCH_COMPLETE', profile: null, isLoading: false });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [open, user?.email]);
 
   const handleSliderChange = (
     field: keyof WeeklyCheckInQuestions,
     value: number
   ) => {
-    setCheckInAnswers(prev => ({
-      ...prev,
-      [field]: value,
-    }));
+    dispatch({ type: 'UPDATE_ANSWER', field, value });
   };
 
   const handleTextChange = (
     field: keyof WeeklyCheckInQuestions,
     value: string
   ) => {
-    setCheckInAnswers(prev => ({
-      ...prev,
-      [field]: value,
-    }));
+    dispatch({ type: 'UPDATE_ANSWER', field, value });
   };
 
   const handleCheckboxChange = (
     field: keyof WeeklyCheckInQuestions,
     value: boolean
   ) => {
-    setCheckInAnswers(prev => ({
-      ...prev,
-      [field]: value,
-    }));
+    dispatch({ type: 'UPDATE_ANSWER', field, value });
   };
 
   const submitCheckIn = async () => {
     if (!user || !userProfile || !user.email) return;
 
-    setIsSubmitting(true);
+    dispatch({ type: 'SUBMIT_START' });
     try {
       const userGoals = extractUserGoalsFromProfile(userProfile);
-      // Ensure we have all required fields with defaults
       const completeUserGoals: UserGoals = {
         fitnessLevel: userGoals.fitnessLevel || 'intermediate',
         primaryGoals: userGoals.primaryGoals || ['muscle_gain'],
@@ -182,9 +224,10 @@ export default function AIWeeklyCheckIn({
       );
 
       if (result.success) {
-        setRecommendations(result.recommendations ?? null);
-        setStep(4); // Move to recommendations step
-
+        dispatch({
+          type: 'SET_RECOMMENDATIONS',
+          payload: result.recommendations ?? null,
+        });
         notificationService.checkInComplete();
       } else {
         notificationService.checkInError(result.error);
@@ -193,382 +236,24 @@ export default function AIWeeklyCheckIn({
       console.error('Error submitting check-in:', error);
       notificationService.aiError();
     } finally {
-      setIsSubmitting(false);
+      dispatch({ type: 'SUBMIT_END' });
     }
   };
 
   const completeCheckIn = () => {
-    handleClose(); // Use the new reset function
+    handleClose();
     onCheckInComplete();
-
     notificationService.checkInApplied();
   };
 
-  const renderStep1 = () => (
-    <VStack gap={6} align="stretch">
-      <Box>
-        <Heading size="md" mb={4}>
-          Vaihe 1: Perustila
-        </Heading>
-        <Text color={secondaryTextFg} mb={6}>
-          Kerro miltä harjoittelu on tuntunut viimeisen viikon aikana.
-        </Text>
-      </Box>
-
-      <VStack gap={6}>
-        {/* Difficulty Rating */}
-        <Field label="Kuinka vaikealta harjoittelu on tuntunut? (1-10)">
-          <VStack gap={4} w="100%">
-            <HStack
-              justify="space-between"
-              width="100%"
-              px={0}
-              fontSize="sm"
-              color={secondaryTextFg}
-            >
-              <Text>Helppo (1)</Text>
-              <Text>Vaikea (10)</Text>
-            </HStack>
-            <Box px={0} width="100%">
-              <Slider
-                value={[checkInAnswers.difficultyRating]}
-                onValueChange={({ value }) =>
-                  handleSliderChange('difficultyRating', value[0])
-                }
-                min={1}
-                max={10}
-                step={1}
-                colorPalette="red"
-              />
-            </Box>
-            <Text
-              textAlign="center"
-              fontSize="sm"
-              color={tertiaryTextFg}
-              fontWeight="medium"
-            >
-              Valittu: {checkInAnswers.difficultyRating}
-            </Text>
-          </VStack>
-        </Field>
-
-        {/* Enjoyment Rating */}
-        <Field label="Kuinka nautinnollista harjoittelu on ollut? (1-10)">
-          <VStack gap={4} w="100%">
-            <HStack
-              justify="space-between"
-              width="100%"
-              px={0}
-              fontSize="sm"
-              color={secondaryTextFg}
-            >
-              <Text>Tylsää (1)</Text>
-              <Text>Kivaa (10)</Text>
-            </HStack>
-            <Box px={0} width="100%">
-              <Slider
-                value={[checkInAnswers.enjoymentRating]}
-                onValueChange={({ value }) =>
-                  handleSliderChange('enjoymentRating', value[0])
-                }
-                min={1}
-                max={10}
-                step={1}
-                colorPalette="green"
-              />
-            </Box>
-            <Text
-              textAlign="center"
-              fontSize="sm"
-              color={tertiaryTextFg}
-              fontWeight="medium"
-            >
-              Valittu: {checkInAnswers.enjoymentRating}
-            </Text>
-          </VStack>
-        </Field>
-      </VStack>
-    </VStack>
-  );
-
-  const renderStep2 = () => (
-    <VStack gap={6} align="stretch">
-      <Box>
-        <Heading size="md" mb={4}>
-          Vaihe 2: Energia ja edistyminen
-        </Heading>
-        <Text color={secondaryTextFg} mb={6}>
-          Arvioi energiatasoasi ja tyytyväisyyttäsi edistymiseesi.
-        </Text>
-      </Box>
-
-      <VStack gap={6}>
-        {/* Energy Level */}
-        <Field label="Millainen energiataso sinulla on ollut? (1-10)">
-          <VStack gap={4} w="100%">
-            <HStack
-              justify="space-between"
-              width="100%"
-              px={0}
-              fontSize="sm"
-              color={secondaryTextFg}
-            >
-              <Text>Väsynyt (1)</Text>
-              <Text>Energinen (10)</Text>
-            </HStack>
-            <Box px={0} width="100%">
-              <Slider
-                value={[checkInAnswers.energyLevel]}
-                onValueChange={({ value }) =>
-                  handleSliderChange('energyLevel', value[0])
-                }
-                min={1}
-                max={10}
-                step={1}
-                colorPalette="orange"
-              />
-            </Box>
-            <Text
-              textAlign="center"
-              fontSize="sm"
-              color={tertiaryTextFg}
-              fontWeight="medium"
-            >
-              Valittu: {checkInAnswers.energyLevel}
-            </Text>
-          </VStack>
-        </Field>
-
-        {/* Progress Satisfaction */}
-        <Field label="Kuinka tyytyväinen olet edistymiseesi? (1-10)">
-          <VStack gap={4} w="100%">
-            <HStack
-              justify="space-between"
-              width="100%"
-              px={0}
-              fontSize="sm"
-              color={secondaryTextFg}
-            >
-              <Text>Tyytymätön (1)</Text>
-              <Text>Tyytyväinen (10)</Text>
-            </HStack>
-            <Box px={0} width="100%">
-              <Slider
-                value={[checkInAnswers.progressSatisfaction]}
-                onValueChange={({ value }) =>
-                  handleSliderChange('progressSatisfaction', value[0])
-                }
-                min={1}
-                max={10}
-                step={1}
-                colorPalette="blue"
-              />
-            </Box>
-            <Text
-              textAlign="center"
-              fontSize="sm"
-              color={tertiaryTextFg}
-              fontWeight="medium"
-            >
-              Valittu: {checkInAnswers.progressSatisfaction}
-            </Text>
-          </VStack>
-        </Field>
-      </VStack>
-    </VStack>
-  );
-
-  const renderStep3 = () => (
-    <VStack gap={6} align="stretch">
-      <Box>
-        <Heading size="md" mb={4}>
-          Vaihe 3: Palaute ja tavoitteet
-        </Heading>
-        <Text color={secondaryTextFg} mb={6}>
-          Kerro kokemuksistasi ja mahdollisista tavoitemuutoksista.
-        </Text>
-      </Box>
-
-      <VStack gap={6}>
-        <Field label="Mitä haasteita olet kohdannut? (Valinnainen)">
-          <Textarea
-            placeholder="Esim. kiire, väsymys, tekniikat..."
-            value={checkInAnswers.challenges}
-            onChange={e => handleTextChange('challenges', e.target.value)}
-          />
-        </Field>
-
-        <Field label="Mitä onnistumisia haluat jakaa? (Valinnainen)">
-          <Textarea
-            placeholder="Esim. uudet ennätykset, parantunut tekniikka..."
-            value={checkInAnswers.achievements}
-            onChange={e => handleTextChange('achievements', e.target.value)}
-          />
-        </Field>
-
-        <Box>
-          <Checkbox
-            checked={checkInAnswers.goalsChanged}
-            onCheckedChange={details =>
-              handleCheckboxChange('goalsChanged', Boolean(details.checked))
-            }
-          >
-            Tavoitteeni ovat muuttuneet
-          </Checkbox>
-        </Box>
-
-        {checkInAnswers.goalsChanged && (
-          <Field label="Kerro uusista tavoitteistasi">
-            <Textarea
-              placeholder="Mitä uusia tavoitteita sinulla on?"
-              value={checkInAnswers.newGoals}
-              onChange={e => handleTextChange('newGoals', e.target.value)}
-            />
-          </Field>
-        )}
-      </VStack>
-    </VStack>
-  );
-
-  const renderStep4 = () => (
-    <VStack gap={6} align="stretch">
-      <Box>
-        <Heading size="md" mb={4}>
-          AI:n suositukset
-        </Heading>
-        <Text color={secondaryTextFg} mb={4}>
-          Vaihe 4: Analyysin perusteella seuraavat muutokset tehdään ohjelmaasi:
-        </Text>
-      </Box>
-
-      {recommendations && (
-        <VStack gap={4} align="stretch">
-          <Alert status="info" title="Info">
-            <Text>
-              {recommendations.recommendations?.motivationalMessage ||
-                'Hyvää työtä! Jatka samaan malliin.'}
-            </Text>
-          </Alert>
-
-          {(recommendations.recommendations?.weightAdjustments?.length ?? 0) >
-            0 && (
-            <Card.Root>
-              <Card.Header>
-                <HStack>
-                  <TrendingUp size={20} />
-                  <Heading size="sm">Painojen säädöt</Heading>
-                </HStack>
-              </Card.Header>
-              <Card.Body>
-                <VStack gap={2} align="stretch">
-                  {recommendations.recommendations?.weightAdjustments?.map(
-                    (adj: WeeklyCheckInWeightAdjustment, index: number) => (
-                      <Box key={index}>
-                        <HStack>
-                          <CheckCircle size={16} color="green" />
-                          <Text>
-                            {adj.exerciseId}: {adj.currentWeight}kg →{' '}
-                            {adj.recommendedWeight}kg
-                          </Text>
-                        </HStack>
-                        <Text fontSize="sm" color={secondaryTextFg} ml={6}>
-                          {adj.reason}
-                        </Text>
-                      </Box>
-                    )
-                  )}
-                </VStack>
-              </Card.Body>
-            </Card.Root>
-          )}
-
-          {(recommendations.recommendations?.setRepAdjustments?.length ?? 0) >
-            0 && (
-            <Card.Root>
-              <Card.Header>
-                <HStack>
-                  <AlertTriangle size={20} />
-                  <Heading size="sm">Sarja- ja toistomäärät</Heading>
-                </HStack>
-              </Card.Header>
-              <Card.Body>
-                <VStack gap={2} align="stretch">
-                  {recommendations.recommendations?.setRepAdjustments?.map(
-                    (adj: WeeklyCheckInSetRepAdjustment, index: number) => (
-                      <Box key={index}>
-                        <HStack>
-                          <CheckCircle size={16} color="blue" />
-                          <Text>
-                            {adj.exerciseId}: {adj.currentSets}×
-                            {adj.currentReps} → {adj.recommendedSets}×
-                            {adj.recommendedReps}
-                          </Text>
-                        </HStack>
-                        <Text fontSize="sm" color={secondaryTextFg} ml={6}>
-                          {adj.reason}
-                        </Text>
-                      </Box>
-                    )
-                  )}
-                </VStack>
-              </Card.Body>
-            </Card.Root>
-          )}
-
-          {(recommendations.recommendations?.exerciseChanges?.length ?? 0) >
-            0 && (
-            <Card.Root>
-              <Card.Header>
-                <HStack>
-                  <Calendar size={20} />
-                  <Heading size="sm">Liike-muutokset</Heading>
-                </HStack>
-              </Card.Header>
-              <Card.Body>
-                <VStack gap={2} align="stretch">
-                  {recommendations.recommendations?.exerciseChanges?.map(
-                    (change: WeeklyCheckInExerciseChange, index: number) => (
-                      <Box key={index}>
-                        <HStack>
-                          <CheckCircle size={16} color="purple" />
-                          <Text>
-                            {change.action === 'add' &&
-                              `Lisätään: ${change.newExerciseId}`}
-                            {change.action === 'remove' &&
-                              `Poistetaan: ${change.exerciseId}`}
-                            {change.action === 'replace' &&
-                              `Vaihdetaan ${change.exerciseId} → ${change.newExerciseId}`}
-                          </Text>
-                        </HStack>
-                        <Text fontSize="sm" color={secondaryTextFg} ml={6}>
-                          {change.reason}
-                        </Text>
-                      </Box>
-                    )
-                  )}
-                </VStack>
-              </Card.Body>
-            </Card.Root>
-          )}
-
-          <Card.Root>
-            <Card.Header>
-              <HStack>
-                <ThumbsUp size={20} />
-                <Heading size="sm">Seuraavan viikon fokus</Heading>
-              </HStack>
-            </Card.Header>
-            <Card.Body>
-              <Text>
-                {recommendations.recommendations?.nextWeekFocus ||
-                  'Jatka hyvää työtä!'}
-              </Text>
-            </Card.Body>
-          </Card.Root>
-        </VStack>
-      )}
-    </VStack>
-  );
+  const stepProps = {
+    answers: checkInAnswers,
+    secondaryTextFg,
+    tertiaryTextFg,
+    onSliderChange: handleSliderChange,
+    onTextChange: handleTextChange,
+    onCheckboxChange: handleCheckboxChange,
+  };
 
   return (
     <>
@@ -602,7 +287,7 @@ export default function AIWeeklyCheckIn({
 
       <DialogRoot
         open={open}
-        onOpenChange={({ open }) => !open && handleClose()}
+        onOpenChange={({ open: isOpen }) => !isOpen && handleClose()}
         size="xl"
       >
         <DialogContent maxW="2xl" w={{ base: '95vw', md: '80vw' }}>
@@ -628,10 +313,15 @@ export default function AIWeeklyCheckIn({
               </Box>
 
               <Box px={4} w="100%">
-                {step === 1 && renderStep1()}
-                {step === 2 && renderStep2()}
-                {step === 3 && renderStep3()}
-                {step === 4 && renderStep4()}
+                {step === 1 && <CheckInStep1 {...stepProps} />}
+                {step === 2 && <CheckInStep2 {...stepProps} />}
+                {step === 3 && <CheckInStep3 {...stepProps} />}
+                {step === 4 && recommendations && (
+                  <CheckInRecommendations
+                    recommendations={recommendations}
+                    secondaryTextFg={secondaryTextFg}
+                  />
+                )}
               </Box>
             </VStack>
           </DialogBody>
@@ -640,7 +330,7 @@ export default function AIWeeklyCheckIn({
               {step > 1 && step < 4 && (
                 <Button
                   variant="ghost"
-                  onClick={() => setStep(step - 1)}
+                  onClick={() => dispatch({ type: 'PREV_STEP' })}
                   disabled={isSubmitting}
                 >
                   Takaisin
@@ -648,7 +338,10 @@ export default function AIWeeklyCheckIn({
               )}
 
               {step < 3 ? (
-                <Button colorPalette="blue" onClick={() => setStep(step + 1)}>
+                <Button
+                  colorPalette="blue"
+                  onClick={() => dispatch({ type: 'NEXT_STEP' })}
+                >
                   Seuraava
                 </Button>
               ) : step === 3 ? (

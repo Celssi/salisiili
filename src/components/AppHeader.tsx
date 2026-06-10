@@ -34,6 +34,10 @@ import { ColorModeButton } from '@/components/ui/color-mode';
 import { LogOut, Menu as MenuIcon, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
+import {
+  DesktopNav,
+  MobileNavLinks,
+} from '@/components/app-header/AppHeaderNav';
 
 interface AppHeaderProps {
   activeView: WorkoutView;
@@ -114,75 +118,13 @@ export default function AppHeader({
               </Heading>
             </HStack>
 
-            {/* Desktop Navigation */}
             {!isMobile && (
               <HStack gap={4}>
-                <HStack gap={2}>
-                  <Button
-                    size="sm"
-                    variant={activeView === 'current' ? 'solid' : 'ghost'}
-                    colorPalette="blue"
-                    onClick={() => onViewChange('current')}
-                    position="relative"
-                  >
-                    Treeni
-                    {hasOngoingWorkout && (
-                      <Box
-                        position="absolute"
-                        top="2px"
-                        right="2px"
-                        bg="orange.400"
-                        color="white"
-                        borderRadius="full"
-                        width="8px"
-                        height="8px"
-                        display="flex"
-                        alignItems="center"
-                        justifyContent="center"
-                      />
-                    )}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={activeView === 'calendar' ? 'solid' : 'ghost'}
-                    colorPalette="blue"
-                    onClick={() => onViewChange('calendar')}
-                  >
-                    Kalenteri
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={activeView === 'stats' ? 'solid' : 'ghost'}
-                    colorPalette="blue"
-                    onClick={() => onViewChange('stats')}
-                  >
-                    Tilastot
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={activeView === 'history' ? 'solid' : 'ghost'}
-                    colorPalette="blue"
-                    onClick={() => onViewChange('history')}
-                  >
-                    Historia
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={activeView === 'exercises' ? 'solid' : 'ghost'}
-                    colorPalette="blue"
-                    onClick={() => onViewChange('exercises')}
-                  >
-                    Liikkeet
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={activeView === 'profile' ? 'solid' : 'ghost'}
-                    colorPalette="blue"
-                    onClick={() => onViewChange('profile')}
-                  >
-                    Profiili
-                  </Button>
-                </HStack>
+                <DesktopNav
+                  activeView={activeView}
+                  onViewChange={onViewChange}
+                  hasOngoingWorkout={hasOngoingWorkout}
+                />
 
                 {isInstallable && (
                   <Button
@@ -225,7 +167,6 @@ export default function AppHeader({
               </HStack>
             )}
 
-            {/* Mobile Navigation */}
             {isMobile && (
               <IconButton
                 onClick={onOpen}
@@ -242,11 +183,10 @@ export default function AppHeader({
         </Container>
       </Box>
 
-      {/* Mobile Drawer Menu */}
       <DrawerRoot
         open={open}
         placement="end"
-        onOpenChange={({ open }) => !open && onClose()}
+        onOpenChange={({ open: isOpen }) => !isOpen && onClose()}
       >
         <DrawerContent>
           <DrawerHeader borderBottomWidth="1px">
@@ -281,88 +221,11 @@ export default function AppHeader({
                 Navigointi
               </Text>
 
-              <Button
-                variant={activeView === 'current' ? 'solid' : 'ghost'}
-                colorPalette={activeView === 'current' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleViewClick('current')}
-                size="md"
-                position="relative"
-              >
-                🏋️ Treeni
-                {hasOngoingWorkout && (
-                  <Box
-                    position="absolute"
-                    top="50%"
-                    right="12px"
-                    transform="translateY(-50%)"
-                    bg="orange.400"
-                    color="white"
-                    borderRadius="full"
-                    width="8px"
-                    height="8px"
-                    display="flex"
-                    alignItems="center"
-                    justifyContent="center"
-                  />
-                )}
-              </Button>
-
-              <Button
-                variant={activeView === 'calendar' ? 'solid' : 'ghost'}
-                colorPalette={activeView === 'calendar' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleViewClick('calendar')}
-                size="md"
-              >
-                📅 Kalenteri
-              </Button>
-
-              <Button
-                variant={activeView === 'stats' ? 'solid' : 'ghost'}
-                colorPalette={activeView === 'stats' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleViewClick('stats')}
-                size="md"
-              >
-                📊 Tilastot
-              </Button>
-
-              <Button
-                variant={activeView === 'history' ? 'solid' : 'ghost'}
-                colorPalette={activeView === 'history' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleViewClick('history')}
-                size="md"
-              >
-                📜 Historia
-              </Button>
-
-              <Button
-                variant={activeView === 'exercises' ? 'solid' : 'ghost'}
-                colorPalette={activeView === 'exercises' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleViewClick('exercises')}
-                size="md"
-              >
-                💪 Liikkeet
-              </Button>
-
-              <Button
-                variant={activeView === 'profile' ? 'solid' : 'ghost'}
-                colorPalette={activeView === 'profile' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleViewClick('profile')}
-                size="md"
-              >
-                ⚙️ Profiili
-              </Button>
+              <MobileNavLinks
+                activeView={activeView}
+                onViewClick={handleViewClick}
+                hasOngoingWorkout={hasOngoingWorkout}
+              />
 
               {isInstallable && (
                 <Button

@@ -1,14 +1,14 @@
 import { NumberInput as ChakraNumberInput } from '@chakra-ui/react';
 import * as React from 'react';
 
-export interface NumberInputProps extends ChakraNumberInput.RootProps {
+interface NumberInputProps extends ChakraNumberInput.RootProps {
   hideControls?: boolean;
 }
 
-export const NumberInputRoot = React.forwardRef<
-  HTMLDivElement,
-  NumberInputProps
->(function NumberInput(props, ref) {
+export function NumberInputRoot({
+  ref,
+  ...props
+}: NumberInputProps & { ref?: React.Ref<HTMLDivElement> }) {
   const { children, hideControls = false, ...rest } = props;
   return (
     <ChakraNumberInput.Root ref={ref} variant="outline" {...rest}>
@@ -21,8 +21,6 @@ export const NumberInputRoot = React.forwardRef<
       )}
     </ChakraNumberInput.Root>
   );
-});
+}
 
 export const NumberInputField = ChakraNumberInput.Input;
-export const NumberInputScrubber = ChakraNumberInput.Scrubber;
-export const NumberInputLabel = ChakraNumberInput.Label;

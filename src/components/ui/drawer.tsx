@@ -8,10 +8,10 @@ interface DrawerContentProps extends ChakraDrawer.ContentProps {
   offset?: ChakraDrawer.ContentProps['padding'];
 }
 
-export const DrawerContent = React.forwardRef<
-  HTMLDivElement,
-  DrawerContentProps
->(function DrawerContent(props, ref) {
+export function DrawerContent({
+  ref,
+  ...props
+}: DrawerContentProps & { ref?: React.Ref<HTMLDivElement> }) {
   const { children, portalled = true, portalRef, offset, ...rest } = props;
   return (
     <Portal disabled={!portalled} container={portalRef}>
@@ -22,12 +22,12 @@ export const DrawerContent = React.forwardRef<
       </ChakraDrawer.Positioner>
     </Portal>
   );
-});
+}
 
-export const DrawerCloseTrigger = React.forwardRef<
-  HTMLButtonElement,
-  ChakraDrawer.CloseTriggerProps
->(function DrawerCloseTrigger(props, ref) {
+export function DrawerCloseTrigger({
+  ref,
+  ...props
+}: ChakraDrawer.CloseTriggerProps & { ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <ChakraDrawer.CloseTrigger
       position="absolute"
@@ -39,14 +39,9 @@ export const DrawerCloseTrigger = React.forwardRef<
       <CloseButton size={{ base: 'md', md: 'sm' }} ref={ref} />
     </ChakraDrawer.CloseTrigger>
   );
-});
+}
 
-export const DrawerTrigger = ChakraDrawer.Trigger;
 export const DrawerRoot = ChakraDrawer.Root;
-export const DrawerFooter = ChakraDrawer.Footer;
 export const DrawerHeader = ChakraDrawer.Header;
 export const DrawerBody = ChakraDrawer.Body;
-export const DrawerBackdrop = ChakraDrawer.Backdrop;
-export const DrawerDescription = ChakraDrawer.Description;
 export const DrawerTitle = ChakraDrawer.Title;
-export const DrawerActionTrigger = ChakraDrawer.ActionTrigger;

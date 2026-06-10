@@ -8,10 +8,10 @@ interface DialogContentProps extends ChakraDialog.ContentProps {
   backdrop?: boolean;
 }
 
-export const DialogContent = React.forwardRef<
-  HTMLDivElement,
-  DialogContentProps
->(function DialogContent(props, ref) {
+export function DialogContent({
+  ref,
+  ...props
+}: DialogContentProps & { ref?: React.Ref<HTMLDivElement> }) {
   const {
     children,
     portalled = true,
@@ -30,12 +30,12 @@ export const DialogContent = React.forwardRef<
       </ChakraDialog.Positioner>
     </Portal>
   );
-});
+}
 
-export const DialogCloseTrigger = React.forwardRef<
-  HTMLButtonElement,
-  ChakraDialog.CloseTriggerProps
->(function DialogCloseTrigger(props, ref) {
+export function DialogCloseTrigger({
+  ref,
+  ...props
+}: ChakraDialog.CloseTriggerProps & { ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <ChakraDialog.CloseTrigger
       position="absolute"
@@ -49,14 +49,10 @@ export const DialogCloseTrigger = React.forwardRef<
       </CloseButton>
     </ChakraDialog.CloseTrigger>
   );
-});
+}
 
 export const DialogRoot = ChakraDialog.Root;
 export const DialogFooter = ChakraDialog.Footer;
 export const DialogHeader = ChakraDialog.Header;
 export const DialogBody = ChakraDialog.Body;
-export const DialogBackdrop = ChakraDialog.Backdrop;
 export const DialogTitle = ChakraDialog.Title;
-export const DialogDescription = ChakraDialog.Description;
-export const DialogTrigger = ChakraDialog.Trigger;
-export const DialogActionTrigger = ChakraDialog.ActionTrigger;

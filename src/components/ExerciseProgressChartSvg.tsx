@@ -95,7 +95,7 @@ export function ExerciseProgressChartSvg({
       width="100%"
       height="100%"
       viewBox="0 0 500 280"
-      role="img"
+      role="group"
       aria-labelledby="chart-title"
       aria-describedby="chart-description"
       style={{ overflow: 'visible' }}

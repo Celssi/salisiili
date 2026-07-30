@@ -1,7 +1,7 @@
 'use client';
 
 import { useDisclosure } from '@chakra-ui/react';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useRef, useReducer, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -224,6 +224,7 @@ export function useWorkoutView({
   }, [user?.email, activeProgram]);
 
   useEffect(() => {
+    let cancelled = false;
     const loadUserProfile = async () => {
       if (user?.email) {
         try {
@@ -232,6 +233,7 @@ export function useWorkoutView({
             getActiveWorkoutProgram(user.email),
             getUserOngoingWorkout(user.email),
           ]);
+          if (cancelled) return;
           dispatchWorkoutData({
             type: 'SET_PROFILE_DATA',
             userProfile: profile,
@@ -239,6 +241,7 @@ export function useWorkoutView({
             ongoingWorkout: ongoing,
           });
         } catch (error) {
+          if (cancelled) return;
           console.error(
             'Error loading user profile or ongoing workout:',
             error
@@ -247,7 +250,10 @@ export function useWorkoutView({
         }
       }
     };
-    loadUserProfile();
+    void loadUserProfile();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   useEffect(() => {

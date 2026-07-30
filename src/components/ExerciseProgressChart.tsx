@@ -75,6 +75,7 @@ export function ExerciseProgressChart({
             <Heading size="md">Kehitys</Heading>
           </HStack>
           <select
+            aria-label="Valitse liike"
             value={selectedExercise}
             onChange={e => onSelectExercise(e.target.value)}
             style={selectStyleExercise}

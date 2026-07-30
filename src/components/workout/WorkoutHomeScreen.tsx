@@ -103,11 +103,16 @@ export function WorkoutHomeScreen({
                 <Text fontSize="sm" color={ongoingSubFg}>
                   Aloitettu:{' '}
                   {new Date(ongoingWorkout.date.toDate()).toLocaleDateString(
-                    'fi-FI'
+                    'fi-FI',
+                    { timeZone: 'Europe/Helsinki' }
                   )}{' '}
                   {new Date(ongoingWorkout.date.toDate()).toLocaleTimeString(
                     'fi-FI',
-                    { hour: '2-digit', minute: '2-digit' }
+                    {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: 'Europe/Helsinki',
+                    }
                   )}
                 </Text>
               </VStack>
@@ -197,7 +202,7 @@ export function WorkoutHomeScreen({
                     weeklyStats.templateCounts[templateKey] || 0;
                   return (
                     <Card.Root
-                      key={`${activeProgram.id}-${templateKey}`}
+                      key={template.id}
                       variant="outline"
                       cursor="pointer"
                       borderWidth={isSuggested ? '2px' : '1px'}
@@ -240,24 +245,22 @@ export function WorkoutHomeScreen({
                           </VStack>
 
                           <VStack gap={1} align="start" w="full" flex="1">
-                            {template.exercises.map(
-                              (exercise, exerciseIndex) => {
-                                const exerciseName =
-                                  DEFAULT_EXERCISES_BY_ID.get(
-                                    exercise.exerciseId
-                                  )?.name || exercise.exerciseId;
-                                return (
-                                  <Text
-                                    key={`${templateKey}-${exercise.exerciseId}-${exerciseIndex}`}
-                                    fontSize="xs"
-                                    color={secondaryTextFg}
-                                  >
-                                    {exerciseName} - {exercise.targetSets}x
-                                    {exercise.targetReps}
-                                  </Text>
-                                );
-                              }
-                            )}
+                            {template.exercises.map(exercise => {
+                              const exerciseName =
+                                DEFAULT_EXERCISES_BY_ID.get(
+                                  exercise.exerciseId
+                                )?.name || exercise.exerciseId;
+                              return (
+                                <Text
+                                  key={`${template.id}-${exercise.exerciseId}-${exercise.targetSets}x${exercise.targetReps}`}
+                                  fontSize="xs"
+                                  color={secondaryTextFg}
+                                >
+                                  {exerciseName} - {exercise.targetSets}x
+                                  {exercise.targetReps}
+                                </Text>
+                              );
+                            })}
                           </VStack>
 
                           <Button

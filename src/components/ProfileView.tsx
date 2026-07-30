@@ -20,7 +20,7 @@ import {
   NumberInputField,
 } from '@/components/ui/number-input';
 import { Field } from '@/components/ui/field';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useEffect, useReducer } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -106,15 +106,24 @@ export default function ProfileView() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     const loadUserProfile = async () => {
-      if (user?.email) {
+      if (!user?.email) return;
+      try {
         const profile = await getUser(user.email);
+        if (cancelled) return;
         if (profile) {
           dispatchProfile({ type: 'LOAD_PROFILE', profile });
         }
+      } catch (error) {
+        if (cancelled) return;
+        console.error('Error loading user profile:', error);
       }
     };
-    loadUserProfile();
+    void loadUserProfile();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const handleSave = async () => {
@@ -251,7 +260,9 @@ export default function ProfileView() {
                   {userProfile?.createdAt
                     ? new Date(
                         userProfile.createdAt.toMillis()
-                      ).toLocaleDateString('fi-FI')
+                      ).toLocaleDateString('fi-FI', {
+                        timeZone: 'Europe/Helsinki',
+                      })
                     : '-'}
                 </StatValueText>
                 <StatHelpText>Salisiili-jäsenyys</StatHelpText>

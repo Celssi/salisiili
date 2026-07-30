@@ -31,7 +31,7 @@ export function programReducer(
 ): WorkoutProgram {
   switch (action.type) {
     case 'RESET':
-      return JSON.parse(JSON.stringify(action.program));
+      return structuredClone(action.program);
     case 'SET_FIELD':
       return { ...state, [action.field]: action.value };
     case 'ADD_TEMPLATE': {

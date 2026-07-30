@@ -27,49 +27,17 @@ export function usePWA() {
   const [isInstalled, setIsInstalled] = useState(getInitialInstalled);
 
   useEffect(() => {
-    // Register service worker
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then(registration => {
-            console.log('SW registered: ', registration);
-
-            // Check for updates
-            registration.addEventListener('updatefound', () => {
-              const newWorker = registration.installing;
-              if (newWorker) {
-                newWorker.addEventListener('statechange', () => {
-                  if (
-                    newWorker.state === 'installed' &&
-                    navigator.serviceWorker.controller
-                  ) {
-                    // New content is available, prompt user to refresh
-                    console.log('New content available, please refresh.');
-
-                    // Show user notification about update
-                    if (
-                      confirm(
-                        'Uusi versio on saatavilla! Haluatko päivittää sivun?'
-                      )
-                    ) {
-                      // Tell the new service worker to skip waiting
-                      newWorker.postMessage({ type: 'SKIP_WAITING' });
-                      // Reload the page
-                      window.location.reload();
-                    }
-                  }
-                });
-              }
-            });
-          })
-          .catch(registrationError => {
-            console.log('SW registration failed: ', registrationError);
-          });
-      });
+      void navigator.serviceWorker.register('/sw.js').then(
+        registration => {
+          console.log('SW registered: ', registration);
+        },
+        registrationError => {
+          console.log('SW registration failed: ', registrationError);
+        }
+      );
     }
 
-    // Handle beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -77,7 +45,6 @@ export function usePWA() {
       console.log('PWA install prompt available');
     };
 
-    // Handle app installed event
     const handleAppInstalled = () => {
       setDeferredPrompt(null);
       setIsInstallable(false);

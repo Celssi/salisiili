@@ -13,7 +13,7 @@ import {
 } from '@chakra-ui/react';
 import { Alert } from '@/components/ui/alert';
 import { Separator } from '@chakra-ui/react';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';

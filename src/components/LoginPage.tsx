@@ -9,7 +9,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { Alert } from '@/components/ui/alert';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';

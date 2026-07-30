@@ -78,9 +78,7 @@ export interface InactivityRestartRecommendations {
 }
 
 export type InactivityCheckRecommendations =
-  | InactivityAIResponse
-  | InactivityRestartRecommendations
-  | null;
+  InactivityAIResponse | InactivityRestartRecommendations | null;
 
 export interface ExerciseSuggestionItem {
   exerciseId: string;

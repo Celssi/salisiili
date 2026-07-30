@@ -20,7 +20,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { useEffect, useReducer } from 'react';

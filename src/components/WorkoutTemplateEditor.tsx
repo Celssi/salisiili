@@ -8,7 +8,7 @@ import {
   useDisclosure as useAlertDisclosure,
 } from '@chakra-ui/react';
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useRef, useEffect, useReducer } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
@@ -72,7 +72,7 @@ export default function WorkoutTemplateEditor({
   const [editedProgram, dispatchProgram] = useReducer(
     programReducer,
     program,
-    p => JSON.parse(JSON.stringify(p))
+    p => structuredClone(p)
   );
   const [uiState, dispatchUi] = useReducer(editorUiReducer, initialUiState);
   const { isSaving, isDeleting, deleteTemplateIndex } = uiState;

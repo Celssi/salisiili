@@ -1,6 +1,12 @@
 'use client';
 
-import React, { createContext, use, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   User,
   signInWithPopup,
@@ -77,13 +83,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return unsubscribe;
   }, []);
 
-  const value = {
-    user,
-    loading,
-    signInWithGoogle: signInWithGoogleImpl,
-    signOut: signOutImpl,
-    isAllowedUser,
-  };
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      signInWithGoogle: signInWithGoogleImpl,
+      signOut: signOutImpl,
+      isAllowedUser,
+    }),
+    [user, loading]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

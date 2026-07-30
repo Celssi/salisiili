@@ -15,7 +15,7 @@ import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-di
 import { PageHeading } from '@/components/ui/page-heading';
 import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 import { useColorModeValue } from '@/components/ui/color-mode';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useRef } from 'react';
 import { History, Trash2, ChevronDown, ChevronUp } from 'lucide-react';

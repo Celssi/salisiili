@@ -28,7 +28,7 @@ import {
 import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { notificationService } from '@/lib/notificationService';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 
 export type ViewMode = 'month' | 'week' | 'year';
 

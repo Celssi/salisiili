@@ -310,7 +310,9 @@ function ExerciseDetailModal({
                                     {p.date?.toDate?.()
                                       ? new Date(
                                           p.date.toDate()
-                                        ).toLocaleDateString('fi-FI')
+                                        ).toLocaleDateString('fi-FI', {
+                                          timeZone: 'Europe/Helsinki',
+                                        })
                                       : '-'}
                                   </Text>
                                   <Text fontWeight="medium">

@@ -42,7 +42,8 @@ export function ContinueOngoingWorkoutDialog({
               <Text>
                 Sinulla on keskeneräinen treeni{' '}
                 {new Date(ongoingWorkout.date.toDate()).toLocaleDateString(
-                  'fi-FI'
+                  'fi-FI',
+                  { timeZone: 'Europe/Helsinki' }
                 )}{' '}
                 alkaen.
               </Text>

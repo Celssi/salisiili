@@ -35,11 +35,7 @@ export interface User {
   fitnessLevel?: 'beginner' | 'intermediate' | 'advanced';
   primaryGoals?: ('strength' | 'muscle_gain' | 'endurance' | 'weight_loss')[];
   equipmentAccess?: (
-    | 'dumbbells'
-    | 'barbells'
-    | 'machines'
-    | 'bodyweight'
-    | 'cables'
+    'dumbbells' | 'barbells' | 'machines' | 'bodyweight' | 'cables'
   )[];
   injuries?: string[];
   currentWeight?: number;
@@ -100,12 +96,7 @@ export interface UserExerciseStats {
 }
 
 export type WorkoutView =
-  | 'calendar'
-  | 'stats'
-  | 'history'
-  | 'current'
-  | 'profile'
-  | 'exercises';
+  'calendar' | 'stats' | 'history' | 'current' | 'profile' | 'exercises';
 
 // Workout Program Types
 export interface WorkoutTemplate {
@@ -160,10 +151,7 @@ export interface AICheckInResponse {
 
 export interface AIRecommendation {
   type:
-    | 'weight_adjustment'
-    | 'exercise_change'
-    | 'set_rep_change'
-    | 'rest_change';
+    'weight_adjustment' | 'exercise_change' | 'set_rep_change' | 'rest_change';
   exerciseId?: string;
   currentValue?: number;
   recommendedValue?: number;

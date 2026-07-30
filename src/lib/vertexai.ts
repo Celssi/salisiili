@@ -21,7 +21,7 @@ const project =
   process.env.VERTEX_AI_PROJECT_ID ||
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
   'celssi';
-const location = 'europe-north1'; // Vertex AI location
+const location = 'eu'; // Vertex AI location (Gemini 3.x: global / eu / us)
 
 // Initialize Vertex AI client with credentials
 let slowModel: GenerativeModel | undefined;
@@ -55,7 +55,7 @@ try {
 
   // Initialize the generative model
   fastModel = vertexAI.getGenerativeModel({
-    model: 'gemini-2.5-flash-lite',
+    model: 'gemini-3.1-flash-lite',
     generationConfig: {
       maxOutputTokens: 8192,
       temperature: 0.2,
@@ -64,7 +64,7 @@ try {
   });
 
   slowModel = vertexAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     generationConfig: {
       maxOutputTokens: 8192,
       temperature: 0.2,
@@ -81,11 +81,7 @@ export interface UserGoals {
   availableDays: number; // Days per week
   sessionDuration: number; // Minutes per session
   equipmentAccess: (
-    | 'dumbbells'
-    | 'barbells'
-    | 'machines'
-    | 'bodyweight'
-    | 'cables'
+    'dumbbells' | 'barbells' | 'machines' | 'bodyweight' | 'cables'
   )[];
   injuries?: string[];
   preferredMuscleGroups?: string[];
@@ -285,8 +281,7 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
       if (repairedContent) {
         try {
           const workoutData = JSON.parse(repairedContent) as
-            | GeneratedWorkoutProgram
-            | Record<string, unknown>;
+            GeneratedWorkoutProgram | Record<string, unknown>;
 
           // Still validate the repaired response
           if (

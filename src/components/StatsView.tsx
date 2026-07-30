@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/stat';
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-store';
 import { notificationService } from '@/lib/notificationService';
 import { useEffect, useRef, useCallback, useReducer } from 'react';
 import { Award, Calendar, Trash2, BarChart3 } from 'lucide-react';
@@ -646,6 +646,7 @@ function StatsViewToolbar({
       </PageHeading>
       <HStack gap={4}>
         <select
+          aria-label="Aikajakso"
           value={timePeriod}
           onChange={e => onTimePeriodChange(e.target.value as TimePeriod)}
           style={selectStylePeriod}
@@ -656,6 +657,7 @@ function StatsViewToolbar({
         </select>
         {timePeriod === 'year' && selectedYear != null && (
           <select
+            aria-label="Vuosi"
             value={selectedYear}
             onChange={e => onYearChange(parseInt(e.target.value))}
             style={selectStyleYear}

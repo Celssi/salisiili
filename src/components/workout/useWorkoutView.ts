@@ -32,6 +32,12 @@ import { Timestamp } from 'firebase/firestore';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { getSetEditKey } from '@/components/workout/setEditUtils';
 import {
+  defaultRepsForType,
+  formatCompletedSet,
+  getExerciseMeasurementType,
+  resolvePreferredLoad,
+} from '@/lib/exerciseMeasurement';
+import {
   areAllSetsCompleted,
   calculateOptimalTemplateWeight,
   getWeekStartDate,
@@ -354,14 +360,21 @@ export function useWorkoutView({
           if (!exercise) return null;
 
           const stats = await getUserExerciseStats(user.email!, exercise.id);
-          const targetWeight =
-            templateExercise.targetWeight || stats?.lastWeight || 20;
+          const measurementType = getExerciseMeasurementType(exercise);
+          const targetWeight = resolvePreferredLoad(exercise, [
+            templateExercise.targetWeight,
+            stats?.lastWeight,
+          ]);
+          const targetReps = defaultRepsForType(
+            measurementType,
+            templateExercise.targetReps
+          );
 
           const sets: ExerciseSet[] = Array.from(
             { length: templateExercise.targetSets },
             (_, i) => ({
               id: `${exercise.id}_set_${i + 1}`,
-              reps: templateExercise.targetReps,
+              reps: targetReps,
               weight: targetWeight,
               completed: false,
             })
@@ -405,13 +418,16 @@ export function useWorkoutView({
     const newExercises = await Promise.all(
       selectedExercises.map(async exercise => {
         const stats = await getUserExerciseStats(user!.email!, exercise.id);
-        const targetWeight = stats?.lastWeight || 20;
+        const measurementType = getExerciseMeasurementType(exercise);
+        const targetWeight = resolvePreferredLoad(exercise, [
+          stats?.lastWeight,
+        ]);
 
         const sets: ExerciseSet[] = Array.from(
           { length: userProfile.defaultSets },
           (_, i) => ({
             id: `${exercise.id}_set_${i + 1}`,
-            reps: userProfile.defaultReps,
+            reps: defaultRepsForType(measurementType, userProfile.defaultReps),
             weight: targetWeight,
             completed: false,
           })
@@ -593,7 +609,13 @@ export function useWorkoutView({
 
     dispatchRest({ type: 'start', seconds: 90 });
 
-    notificationService.setCompleted(set.reps, set.weight);
+    notificationService.setCompleted(
+      formatCompletedSet(
+        set.reps,
+        set.weight,
+        getExerciseMeasurementType(exercise.exercise)
+      )
+    );
 
     // Check if entire workout is now completed and prompt to finish
     if (currentWorkout) {
@@ -976,17 +998,28 @@ export function useWorkoutView({
         );
       }
 
-      // Get user's last weight for the new exercise or use the old exercise's weight
+      // Get user's last load for the new exercise; only reuse the old
+      // exercise's stored value when both use the same measurement type.
       const stats = await getUserExerciseStats(user!.email!, newExercise.id);
-      const targetWeight = stats?.lastWeight || oldExercise.targetWeight || 20;
+      const newType = getExerciseMeasurementType(newExercise);
+      const oldType = getExerciseMeasurementType(oldExercise.exercise);
+      const targetWeight = resolvePreferredLoad(
+        newExercise,
+        newType === oldType
+          ? [stats?.lastWeight, oldExercise.targetWeight]
+          : [stats?.lastWeight]
+      );
 
       // Create new sets with the same structure but for the new exercise
       const newSets: ExerciseSet[] = oldExercise.sets.map((set, setIndex) => {
-        const setWeight = set.completed ? set.weight : targetWeight || 20;
+        const setWeight = set.completed ? set.weight : targetWeight;
+        const setReps = set.completed
+          ? set.reps || 0
+          : defaultRepsForType(newType, set.reps);
 
         const newSet: ExerciseSet = {
           id: `${newExercise.id}_set_${setIndex + 1}`,
-          reps: set.reps || 0,
+          reps: setReps,
           weight: setWeight,
           completed: set.completed || false,
         };
@@ -1002,7 +1035,7 @@ export function useWorkoutView({
       const newWorkoutExercise: WorkoutExercise = {
         exerciseId: newExercise.id,
         exercise: newExercise,
-        targetWeight: targetWeight || 20,
+        targetWeight,
         sets: newSets,
         notes: oldExercise.notes || '', // Ensure notes is never undefined
       };
@@ -1023,15 +1056,25 @@ export function useWorkoutView({
           cleanedExercise.notes = '';
         }
         if (cleanedExercise.targetWeight === undefined) {
-          cleanedExercise.targetWeight = 20;
+          cleanedExercise.targetWeight = resolvePreferredLoad(
+            cleanedExercise.exercise
+          );
         }
 
         // Clean sets array
         cleanedExercise.sets = cleanedExercise.sets.map(set => {
           const cleanSet: ExerciseSet = {
             id: set.id,
-            reps: set.reps || 0,
-            weight: set.weight || 20,
+            reps:
+              set.reps ||
+              defaultRepsForType(
+                getExerciseMeasurementType(cleanedExercise.exercise)
+              ),
+            weight:
+              set.weight ||
+              resolvePreferredLoad(cleanedExercise.exercise, [
+                cleanedExercise.targetWeight,
+              ]),
             completed: set.completed || false,
           };
 

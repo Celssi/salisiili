@@ -1,4 +1,5 @@
 import { WorkoutProgram, WorkoutTemplate, DEFAULT_EXERCISES } from '@/types';
+import { createTemplateExerciseDefaults } from '@/lib/exerciseMeasurement';
 
 export type ProgramAction =
   | { type: 'RESET'; program: WorkoutProgram }
@@ -58,12 +59,10 @@ export function programReducer(
         ),
       };
     case 'ADD_EXERCISE': {
-      const newExercise = {
-        exerciseId: DEFAULT_EXERCISES[0].id,
-        targetSets: 3,
-        targetReps: 10,
-        targetWeight: 10,
-      };
+      const newExercise = createTemplateExerciseDefaults(
+        DEFAULT_EXERCISES[0].id,
+        { targetWeight: 10 }
+      );
       return {
         ...state,
         templates: state.templates.map((template, i) =>
@@ -94,11 +93,18 @@ export function programReducer(
           i === action.templateIndex
             ? {
                 ...template,
-                exercises: template.exercises.map((exercise, ei) =>
-                  ei === action.exerciseIndex
-                    ? { ...exercise, [action.field]: action.value }
-                    : exercise
-                ),
+                exercises: template.exercises.map((exercise, ei) => {
+                  if (ei !== action.exerciseIndex) {
+                    return exercise;
+                  }
+                  if (action.field === 'exerciseId') {
+                    return createTemplateExerciseDefaults(
+                      String(action.value),
+                      { targetSets: exercise.targetSets }
+                    );
+                  }
+                  return { ...exercise, [action.field]: action.value };
+                }),
               }
             : template
         ),

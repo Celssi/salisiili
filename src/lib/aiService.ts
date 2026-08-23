@@ -13,6 +13,10 @@ import {
 import { Timestamp } from 'firebase/firestore';
 import { User, DEFAULT_EXERCISES, type WorkoutTemplate } from '@/types';
 import type { WeeklyCheckInExerciseChange } from '@/types/ai';
+import {
+  createTemplateExerciseDefaults,
+  normalizeGeneratedProgram,
+} from '@/lib/exerciseMeasurement';
 
 export interface WeeklyCheckInQuestions {
   difficultyRating: number;
@@ -73,7 +77,7 @@ export async function createAIWorkoutProgram(
       name: aiProgram.programName,
       description: aiProgram.description,
       weeklyFrequency: aiProgram.weeklyFrequency,
-      templates: aiProgram.templates,
+      templates: normalizeGeneratedProgram(aiProgram).templates,
       isActive: true,
       aiGenerated: true,
       aiMetadata: {
@@ -175,12 +179,9 @@ function applyExerciseChanges(
     if (change.action === 'add' && change.newExerciseId) {
       if (!DEFAULT_EXERCISES_BY_ID.has(change.newExerciseId)) continue;
       for (const template of templates) {
-        template.exercises.push({
-          exerciseId: change.newExerciseId,
-          targetSets: 3,
-          targetReps: 10,
-          targetWeight: 10,
-        });
+        template.exercises.push(
+          createTemplateExerciseDefaults(change.newExerciseId)
+        );
       }
       continue;
     }

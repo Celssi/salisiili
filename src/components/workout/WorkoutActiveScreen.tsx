@@ -32,6 +32,10 @@ import {
   formatWorkoutDuration,
 } from '@/components/workout/workoutViewHelpers';
 import type { WorkoutActiveScreenProps } from '@/components/workout/workoutActiveScreen.types';
+import {
+  formatTargetLine,
+  getExerciseMeasurementType,
+} from '@/lib/exerciseMeasurement';
 
 export function WorkoutActiveScreen({
   currentWorkout,
@@ -112,7 +116,12 @@ export function WorkoutActiveScreen({
                         {!collapsed && (
                           <>
                             <Text fontSize="sm" color={tertiaryTextFg} w="full">
-                              Tavoitepaino: {workoutExercise.targetWeight} kg
+                              {formatTargetLine(
+                                workoutExercise.targetWeight,
+                                getExerciseMeasurementType(
+                                  workoutExercise.exercise
+                                )
+                              )}
                             </Text>
                             <HStack gap={2} wrap="wrap" align="center">
                               <MuscleGroupBadges

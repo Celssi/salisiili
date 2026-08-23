@@ -43,6 +43,8 @@ export interface User {
   lastAICheckIn?: Timestamp;
 }
 
+export type ExerciseMeasurementType = 'weight' | 'duration' | 'reps';
+
 export interface Exercise {
   id: string;
   name: string;
@@ -51,12 +53,14 @@ export interface Exercise {
   instructions?: string;
   videoUrl?: string;
   thumbnailUrl?: string;
+  measurementType?: ExerciseMeasurementType;
 }
 
 export interface ExerciseSet {
   id: string;
   reps: number;
-  weight: number; // in kg
+  /** Kilograms for weight exercises, seconds for duration exercises. */
+  weight: number;
   restTime?: number; // seconds of rest after this set
   completed: boolean;
   completedAt?: Timestamp;
@@ -65,7 +69,8 @@ export interface ExerciseSet {
 export interface WorkoutExercise {
   exerciseId: string;
   exercise: Exercise;
-  targetWeight: number; // default weight for this exercise
+  /** Default kilograms or hold seconds, depending on the exercise measurement type. */
+  targetWeight: number;
   sets: ExerciseSet[];
   notes?: string;
 }
@@ -638,6 +643,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     name: 'Lankku (Plank)',
     muscle_groups: ['abs'],
     equipment: 'kehonpaino',
+    measurementType: 'duration',
     instructions:
       'Aloita käsillä ja varpailla, kyynärpäät suorat. Pidä vartalo suorana linjana pään ja jalkojen välillä. Pidä vatsalihaksia kireinä.',
     videoUrl: 'https://www.youtube.com/watch?v=pSHjTRCQxIw',
@@ -647,6 +653,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     name: 'Sivulankku (Side plank)',
     muscle_groups: ['abs', 'obliques'],
     equipment: 'kehonpaino',
+    measurementType: 'duration',
     instructions:
       'Makaat kyljelläsi, nojaa kyynärpäähän. Nosta lantio ylös niin että vartalo on suorassa linjassa. Pidä vatsalihaksia kireinä.',
     videoUrl: 'https://www.youtube.com/watch?v=K2VljzCC16g',

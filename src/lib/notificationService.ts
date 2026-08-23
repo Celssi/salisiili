@@ -99,10 +99,10 @@ class NotificationService {
     });
   }
 
-  setCompleted(reps: number, weight: number) {
+  setCompleted(summary: string) {
     this.success({
       title: 'Sarja suoritettu!',
-      description: `${reps} × ${weight}kg - Hyvää työtä!`,
+      description: `${summary} - Hyvää työtä!`,
       duration: 2000,
     });
   }

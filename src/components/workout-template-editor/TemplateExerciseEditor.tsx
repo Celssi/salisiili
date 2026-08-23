@@ -18,6 +18,13 @@ import {
 import { Field } from '@/components/ui/field';
 import { Trash2, Plus } from 'lucide-react';
 import { DEFAULT_EXERCISES } from '@/types';
+import {
+  getExerciseMeasurementType,
+  showsDurationField,
+  showsRepsField,
+  showsWeightField,
+} from '@/lib/exerciseMeasurement';
+import { translateExerciseMeasurement } from '@/lib/i18n/exerciseMeasurement';
 
 const SORTED_EXERCISES = DEFAULT_EXERCISES.toSorted((a, b) =>
   a.name.localeCompare(b.name)
@@ -105,6 +112,16 @@ function TemplateExerciseEditor({
   onUpdate,
   onRemove,
 }: TemplateExerciseEditorProps) {
+  const catalogExercise = DEFAULT_EXERCISES.find(
+    item => item.id === exercise.exerciseId
+  );
+  const measurementType = getExerciseMeasurementType(
+    catalogExercise ?? { id: exercise.exerciseId }
+  );
+  const showReps = showsRepsField(measurementType);
+  const showWeight = showsWeightField(measurementType);
+  const showDuration = showsDurationField(measurementType);
+
   return (
     <Card.Root width="100%" size="sm">
       <Card.Body w="full">
@@ -134,14 +151,23 @@ function TemplateExerciseEditor({
               color="gray.600"
             >
               <Box flex="1" textAlign="center">
-                Sarjat
+                {translateExerciseMeasurement('setsLabel')}
               </Box>
-              <Box flex="1" textAlign="center">
-                Toistot
-              </Box>
-              <Box flex="1" textAlign="center">
-                Paino (kg)
-              </Box>
+              {showReps && (
+                <Box flex="1" textAlign="center">
+                  {translateExerciseMeasurement('repsLabel')}
+                </Box>
+              )}
+              {showWeight && (
+                <Box flex="1" textAlign="center">
+                  {translateExerciseMeasurement('weightLabel')} (kg)
+                </Box>
+              )}
+              {showDuration && (
+                <Box flex="1" textAlign="center">
+                  {translateExerciseMeasurement('timeLabel')} (s)
+                </Box>
+              )}
               <Box w="100px" />
             </Flex>
 
@@ -151,27 +177,41 @@ function TemplateExerciseEditor({
               align={{ base: 'stretch', md: 'center' }}
             >
               <ExerciseNumberInput
-                label="Sarjat"
+                label={translateExerciseMeasurement('setsLabel')}
                 value={exercise.targetSets?.toString() || ''}
                 min={1}
                 max={10}
                 onChange={v => onUpdate('targetSets', v)}
               />
-              <ExerciseNumberInput
-                label="Toistot"
-                value={exercise.targetReps?.toString() || ''}
-                min={1}
-                max={50}
-                onChange={v => onUpdate('targetReps', v)}
-              />
-              <ExerciseNumberInput
-                label="Paino (kg)"
-                value={(exercise.targetWeight || 0).toString()}
-                min={0}
-                max={500}
-                step={2.5}
-                onChange={v => onUpdate('targetWeight', v)}
-              />
+              {showReps && (
+                <ExerciseNumberInput
+                  label={translateExerciseMeasurement('repsLabel')}
+                  value={exercise.targetReps?.toString() || ''}
+                  min={1}
+                  max={50}
+                  onChange={v => onUpdate('targetReps', v)}
+                />
+              )}
+              {showWeight && (
+                <ExerciseNumberInput
+                  label={`${translateExerciseMeasurement('weightLabel')} (kg)`}
+                  value={(exercise.targetWeight || 0).toString()}
+                  min={0}
+                  max={500}
+                  step={2.5}
+                  onChange={v => onUpdate('targetWeight', v)}
+                />
+              )}
+              {showDuration && (
+                <ExerciseNumberInput
+                  label={`${translateExerciseMeasurement('timeLabel')} (s)`}
+                  value={(exercise.targetWeight || 0).toString()}
+                  min={0}
+                  max={600}
+                  step={5}
+                  onChange={v => onUpdate('targetWeight', v)}
+                />
+              )}
 
               <Button
                 size="sm"

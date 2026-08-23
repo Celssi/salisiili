@@ -16,6 +16,10 @@ import {
   textFromVertexResponse,
 } from '@/lib/aiJson';
 import {
+  getExerciseMeasurementType,
+  normalizeGeneratedProgram,
+} from '@/lib/exerciseMeasurement';
+import {
   resolveVertexApiEndpoint,
   resolveVertexLocation,
 } from '@/lib/vertexEndpoint';
@@ -186,6 +190,13 @@ ${userGoals.targetWeight ? `- Tavoite: ${userGoals.targetWeight}kg` : ''}
 Käytä VAIN näitä exerciseId:tä:
 ${JSON.stringify(availableExercises, null, 2)}
 
+Mittayksiköt:
+- measurementType "weight": targetWeight on kiloja, targetReps on toistoja.
+- measurementType "duration": targetWeight on pitoaika SEKUNTEINA, ei kiloina. targetReps on aina 1.
+- measurementType "reps": vain toistot, targetWeight 0.
+
+Älä koskaan anna isometrisille pidolle (lankku, sivulankku, wall sit, dead hang, hollow hold) kiloja. Esimerkki: lankku targetWeight 45, targetReps 1.
+
 Palauta JSON:
 {
   "programName": "string",
@@ -209,7 +220,8 @@ Palauta JSON:
   "notes": "string (lyhyt)"
 }
 
-Painot kuntotason mukaan: aloittelija 5-15kg, keskitaso 10-25kg, edistynyt 15-40kg.
+Painot kuntotason mukaan (vain weight-liikkeet): aloittelija 5-15kg, keskitaso 10-25kg, edistynyt 15-40kg.
+Pitoajat duration-liikkeille: aloittelija 20-40s, keskitaso 30-60s, edistynyt 45-90s.
 Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
     const result = await slowModel.generateContent(prompt);
@@ -281,7 +293,7 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
       return {
         success: true,
-        data: workoutData as GeneratedWorkoutProgram,
+        data: normalizeGeneratedProgram(workoutData as GeneratedWorkoutProgram),
       };
     } catch (parseError) {
       console.error(
@@ -313,7 +325,9 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
           return {
             success: true,
-            data: workoutData as GeneratedWorkoutProgram,
+            data: normalizeGeneratedProgram(
+              workoutData as GeneratedWorkoutProgram
+            ),
           };
         } catch (repairParseError) {
           console.error('Failed to parse repaired JSON:', repairParseError);
@@ -451,6 +465,7 @@ Weight adjustment rules:
 - Consider completion rate and rep performance from recent workouts
 - Only suggest weight changes when you have sufficient data (recent workouts, user feedback, or painohistoria)
 - For bodyweight exercises (kehonpaino), do not suggest weight adjustments
+- For duration/isometric holds (measurementType duration: lankku, plank, wall sit, dead hang), do not suggest kilogram weightAdjustments. If you adjust them, recommendedWeight is seconds (e.g. 40 -> 50), never kg.
 
 Return only valid JSON without any markdown formatting.
 `;
@@ -531,6 +546,7 @@ Ohjeet:
 - 7-14 päivää: vähennä painoja 10-15%
 - 15-30 päivää: vähennä painoja 20-25%
 - 30+ päivää: vähennä painoja 30%+ ja harkitse sarjojen vähentämistä
+- Duration/isometrisille pidolle (lankku yms.) älä ehdota kilovähennyksiä. Jos säädät niitä, recommendedWeight on sekunteja.
 - Ole rohkaiseva ja tukeva
 - Anna asteittainen paluu-treenisuunnitelma
 - Keskity vammojen ehkäisyyn
@@ -644,4 +660,5 @@ Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
 const availableExercises = DEFAULT_EXERCISES.map(exercise => ({
   id: exercise.id,
   name: exercise.name,
+  measurementType: getExerciseMeasurementType(exercise),
 }));

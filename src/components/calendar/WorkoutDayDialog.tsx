@@ -19,6 +19,11 @@ import {
 import { Separator } from '@chakra-ui/react';
 import { Clock, Weight, Trash2 } from 'lucide-react';
 import { Workout, translateMuscleGroup } from '@/types';
+import {
+  formatLoadValue,
+  getExerciseMeasurementType,
+} from '@/lib/exerciseMeasurement';
+import { translateExerciseMeasurement } from '@/lib/i18n/exerciseMeasurement';
 import { format } from 'date-fns';
 import { fi } from 'date-fns/locale';
 
@@ -121,6 +126,9 @@ export function WorkoutDayDialog({
                           maxWeight,
                           totalReps,
                         } = summarizeExerciseSets(exercise);
+                        const measurementType = getExerciseMeasurementType(
+                          exercise.exercise
+                        );
 
                         return (
                           <Card.Root
@@ -171,12 +179,29 @@ export function WorkoutDayDialog({
                                   </HStack>
                                   {completedSets > 0 && (
                                     <HStack gap={2} flexShrink={0}>
-                                      <Badge size="sm" colorPalette="green">
-                                        {totalReps} toistoa
-                                      </Badge>
-                                      <Badge size="sm" colorPalette="blue">
-                                        {maxWeight}kg
-                                      </Badge>
+                                      {measurementType === 'duration' ? (
+                                        <Badge size="sm" colorPalette="blue">
+                                          {formatLoadValue(
+                                            maxWeight,
+                                            'duration'
+                                          )}
+                                        </Badge>
+                                      ) : (
+                                        <>
+                                          <Badge size="sm" colorPalette="green">
+                                            {totalReps}{' '}
+                                            {translateExerciseMeasurement(
+                                              'repsUnit'
+                                            )}
+                                          </Badge>
+                                          <Badge size="sm" colorPalette="blue">
+                                            {formatLoadValue(
+                                              maxWeight,
+                                              'weight'
+                                            )}
+                                          </Badge>
+                                        </>
+                                      )}
                                     </HStack>
                                   )}
                                 </HStack>

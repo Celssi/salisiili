@@ -19,13 +19,26 @@ import {
   getExerciseMeasurementType,
   normalizeGeneratedProgram,
 } from '@/lib/exerciseMeasurement';
+import {
+  resolveVertexApiEndpoint,
+  resolveVertexLocation,
+} from '@/lib/vertexEndpoint';
 
 // Project configuration - use VERTEX_AI_PROJECT_ID for Vertex AI (billing required), falls back to Firebase project
 const project =
   process.env.VERTEX_AI_PROJECT_ID ||
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
   'celssi';
-const location = 'eu'; // Vertex AI location (Gemini 3.x: global / eu / us)
+// Gemini 3.x: global / eu / us. `eu` needs the REP hostname (see apiEndpoint).
+const location = resolveVertexLocation(
+  process.env.VERTEX_AI_LOCATION || process.env.GOOGLE_CLOUD_LOCATION || 'eu'
+);
+const apiEndpoint = resolveVertexApiEndpoint(
+  location,
+  process.env.VERTEX_AI_API_ENDPOINT ||
+    process.env.GOOGLE_VERTEX_API_ENDPOINT ||
+    process.env.API_ENDPOINT
+);
 
 // Initialize Vertex AI client with credentials
 let slowModel: GenerativeModel | undefined;
@@ -39,6 +52,7 @@ try {
   const vertexAIConfig: VertexInit = {
     project: project,
     location: location,
+    apiEndpoint,
   };
 
   if (!isProduction && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {

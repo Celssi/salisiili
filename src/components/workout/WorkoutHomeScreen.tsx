@@ -247,9 +247,8 @@ export function WorkoutHomeScreen({
                           <VStack gap={1} align="start" w="full" flex="1">
                             {template.exercises.map(exercise => {
                               const exerciseName =
-                                DEFAULT_EXERCISES_BY_ID.get(
-                                  exercise.exerciseId
-                                )?.name || exercise.exerciseId;
+                                DEFAULT_EXERCISES_BY_ID.get(exercise.exerciseId)
+                                  ?.name || exercise.exerciseId;
                               return (
                                 <Text
                                   key={`${template.id}-${exercise.exerciseId}-${exercise.targetSets}x${exercise.targetReps}`}

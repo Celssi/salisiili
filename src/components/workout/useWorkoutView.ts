@@ -110,6 +110,13 @@ export function useWorkoutView({
   const [elapsedTick, setElapsedTick] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const videoFetchIdRef = useRef(0);
+  const didAutoResumeRef = useRef(false);
+  const onOngoingStatusRef = useRef(onOngoingWorkoutStatusChange);
+  const [sessionReady, setSessionReady] = useState(false);
+
+  useEffect(() => {
+    onOngoingStatusRef.current = onOngoingWorkoutStatusChange;
+  }, [onOngoingWorkoutStatusChange]);
   // Initialize notification service
   useEffect(() => {
     notificationService.init(toaster);
@@ -240,12 +247,18 @@ export function useWorkoutView({
             getUserOngoingWorkout(user.email),
           ]);
           if (cancelled) return;
+          const resume = Boolean(ongoing) && !didAutoResumeRef.current;
+          if (resume) didAutoResumeRef.current = true;
           dispatchWorkoutData({
             type: 'SET_PROFILE_DATA',
             userProfile: profile,
             activeProgram: program,
-            ongoingWorkout: ongoing,
+            ongoingWorkout: resume ? null : ongoing,
           });
+          if (resume && ongoing) {
+            dispatchCurrentWorkout(dispatchWorkoutSession, ongoing);
+            onOngoingStatusRef.current?.(false);
+          }
         } catch (error) {
           if (cancelled) return;
           console.error(
@@ -253,7 +266,11 @@ export function useWorkoutView({
             error
           );
           notificationService.loadingError();
+        } finally {
+          if (!cancelled) setSessionReady(true);
         }
+      } else if (!cancelled) {
+        setSessionReady(true);
       }
     };
     void loadUserProfile();
@@ -1208,6 +1225,7 @@ export function useWorkoutView({
 
   return {
     currentWorkout,
+    sessionReady,
     homeScreenProps: {
       ongoingWorkout,
       activeProgram,

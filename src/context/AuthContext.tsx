@@ -1,12 +1,6 @@
 'use client';
 
-import React, {
-  createContext,
-  use,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { createContext, use, useEffect, useMemo, useState } from 'react';
 import {
   User,
   signInWithPopup,

@@ -73,7 +73,7 @@ try {
 
   // Initialize the generative model
   fastModel = vertexAI.getGenerativeModel({
-    model: 'gemini-3.1-flash-lite',
+    model: 'gemini-3.5-flash-lite',
     generationConfig: {
       maxOutputTokens: 8192,
       temperature: 0.2,

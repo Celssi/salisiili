@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuth } from 'firebase-admin/auth';
 import { getApps, initializeApp, getApp, App } from 'firebase-admin/app';
-
-const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
-const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv.split(',').flatMap(e => {
-      const trimmed = e.trim();
-      return trimmed ? [trimmed] : [];
-    })
-  : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+import { ALLOWED_EMAILS } from '@/lib/firebase';
 
 function getAdminApp(): App {
   if (getApps().length === 0) {

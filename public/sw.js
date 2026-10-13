@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salisiili-20261011T154';
+const CACHE_NAME = 'salisiili-20261013T061';
 const urlsToCache = [
   '/',
   '/manifest.json',

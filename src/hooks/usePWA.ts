@@ -27,17 +27,6 @@ export function usePWA() {
   const [isInstalled, setIsInstalled] = useState(getInitialInstalled);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      void navigator.serviceWorker.register('/sw.js').then(
-        registration => {
-          console.log('SW registered: ', registration);
-        },
-        registrationError => {
-          console.log('SW registration failed: ', registrationError);
-        }
-      );
-    }
-
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);

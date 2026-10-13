@@ -4,6 +4,7 @@ import './globals.css';
 import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { Provider } from '@/components/ui/provider';
 import { Toaster } from '@/components/ui/toaster';
+import { PwaUpdater } from '@/components/PwaUpdater';
 import { AuthProvider } from '@/context/AuthContext';
 
 const geistSans = Geist({
@@ -53,6 +54,7 @@ export default function RootLayout({
     <html lang="fi">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <Provider>
+          <PwaUpdater />
           <AuthProvider>{children}</AuthProvider>
           <Toaster />
         </Provider>

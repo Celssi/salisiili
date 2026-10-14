@@ -793,9 +793,14 @@ export function useWorkoutView({
 
   const showExerciseVideo = (exercise: Exercise) => {
     const fetchId = ++videoFetchIdRef.current;
+    const catalogExercise = DEFAULT_EXERCISES_BY_ID.get(exercise.id);
+    const exerciseForVideo: Exercise = {
+      ...exercise,
+      videoUrl: catalogExercise?.videoUrl || exercise.videoUrl,
+    };
     dispatchWorkoutSession({
       type: 'SET_SELECTED_EXERCISE_FOR_VIDEO',
-      exercise,
+      exercise: exerciseForVideo,
     });
     dispatchWorkoutSession({
       type: 'SET_EXERCISE_VIDEO_DATA',

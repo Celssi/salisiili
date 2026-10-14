@@ -47,6 +47,7 @@ import {
 } from '@/lib/firestore';
 import { Timestamp } from 'firebase/firestore';
 import { ExerciseVideoEmbed } from '@/components/ExerciseVideoEmbed';
+import { hasPlayableExerciseVideo } from '@/lib/youtube';
 import { PageHeading } from '@/components/ui/page-heading';
 import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 
@@ -387,7 +388,7 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
                     {capitalizeEquipment(exercise.equipment)}
                   </Text>
                 )}
-                {exercise.videoUrl && (
+                {hasPlayableExerciseVideo(exercise.videoUrl) && (
                   <Icon as={Play} color="blue.500" boxSize={4} />
                 )}
               </Flex>

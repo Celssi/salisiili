@@ -275,7 +275,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'käsipainot',
     instructions:
       'Seiso tai istu, pidä käsipaino molemmilla käsillä pään yläpuolella. Laske paino niskan taakse koukistamalla kyynärpäitä. Pidä olkavarret pystysuorassa. Ojenna takaisin ylös.',
-    videoUrl: 'https://www.youtube.com/shorts/IOc3Eo5pmPE',
+    videoUrl: 'https://www.youtube.com/watch?v=-Vyt2QdsR7E',
   },
   {
     id: 'pushdown-koydella',
@@ -470,7 +470,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'käsipainot',
     instructions:
       'Nojaa penkkiä vasten yhdellä kädellä ja polvella. Pidä käsipaino toisessa kädessä. Vedä paino ylös kylkeä vasten, kyynärpää loppussa taaksepäin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=gfUg6qWohTk',
   },
   {
     id: 'yhden-kaden-ylatalja',
@@ -515,7 +515,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Istu laitteessa, ota tangosta vastaote. Vedä tanko alas rintaan asti. Tämä ote korostaa enemmän hauislihaksia kuin myötäote.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=VprlTxpB1rk',
   },
   {
     id: 'pullover-taljassa-1-5-toistot',
@@ -524,7 +524,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Tee pullover normaalisti, mutta jokaisessa toistossa puolivälissä palaa ylös ja sitten jatka täyteen supistukseen alas. Tämä on yksi 1.5 toisto.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=G9uNaXGTJ4w',
   },
   {
     id: 'ylatalja-v-kahvalla',
@@ -533,7 +533,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Istu laitteessa, ota V-kahva molemmilla käsillä. Vedä kahva alas rintaan asti neutraaliötteellä. Purista lapaluita yhteen lopussa.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=O94yEoGXtBY',
   },
   {
     id: 'alatalja-v-kahvalla',
@@ -542,7 +542,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Istu laitteessa, ota V-kahva molemmilla käsillä neutraaliötteellä. Vedä kahva vatsaa kohti. Purista lapaluita yhteen lopussa ja pidä selkä suorana.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=sP_4vybjVJs',
   },
   {
     id: 'low-row',
@@ -562,7 +562,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Polvistu taljaputoamin eteen, ota köysi molemmilla käsillä pään viereen. Rutista vatsalihaksia ja taivuta ylävartalo alas eteenpäin. Palaa hallitusti takaisin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=HhXl6NAxUAo',
   },
   {
     id: 'vatsarutistus-vatsapenkissa',
@@ -571,7 +571,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'penkki',
     instructions:
       'Makaa vatsapenkissä jalat kiinni, kädet ristissä rinnan päällä. Nosta ylävartalo ylös rutistamalla vatsalihaksia. Laske hallitusti takaisin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=FRzQXeN1hro',
   },
   {
     id: 'vatsarutistus-laitteessa',
@@ -580,7 +580,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Istu laitteessa selkä tukevasti kiinni. Rutista vatsalihaksia ja taivuta ylävartalo eteenpäin. Palaa hallitusti takaisin lähtöasentoon.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=_O1xunCfYEM',
   },
   {
     id: 'kierrot-taljassa',
@@ -589,7 +589,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Seiso sivuttain taljaputoamiin nähden, pidä kahva molemmilla käsillä. Käännä ylävartalo poispain putkami ja takaisin. Keskity vinolihaksiin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=pAplQXk3dkU',
   },
   {
     id: 'vatsarutistus',
@@ -703,7 +703,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'tanko',
     instructions:
       'Aseta tanko olkapäiden päälle telineestä. Seiso leveydeltään hartioiden levyisessä haara-asennossa. Kyykisty alas kunnes reidet ovat vaakasuorassa. Nouse takaisin ylös.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=my0tLDaWyDU',
   },
   {
     id: 'romanialainen-maastaveto',
@@ -712,7 +712,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'tanko',
     instructions:
       'Seiso tanko käsissä edessä, jalat hieman koukussa. Taivuta lantiota taaksepäin ja laske tanko sääriä pitkin alas. Nouse takaisin ojentamalla lantio eteenpäin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=5zmlnbWb-g4',
   },
   {
     id: 'etukyykky',
@@ -721,7 +721,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'tanko',
     instructions:
       'Aseta tanko rintakehän eteen, pidä kyynärpäät korkealla. Kyykisty alas pitäen ylävartalo pystyssä. Nouse takaisin ylös.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=v-mQm_droHg',
   },
   {
     id: 'deficit-maastaveto',
@@ -730,7 +730,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'tanko',
     instructions:
       'Seiso korokkeella (levy/astinlauta), tanko jalkojen vieressä. Kyykisty alas ja tartu tankoon. Nosta tanko ylös ojentamalla jalat ja selkä. Laske hallitusti takaisin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=X-uKkAukJVA',
   },
   {
     id: 'maastaveto',
@@ -739,7 +739,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'tanko',
     instructions:
       'Seiso tanko jalkojen vieressä. Kyykisty alas ja tartu tankoon. Nosta tanko ylös ojentamalla jalat ja selkä samanaikaisesti. Laske hallitusti takaisin lattialle.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=XxWcirHIwVo',
   },
   {
     id: 'hack-kyykky',
@@ -748,7 +748,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Asetu hack-kyykky-laitteeseen selkä tukea vasten. Laske alas kyykkyyn kunnes polvet ovat 90 asteen kulmassa. Nouse takaisin ylös.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=4cxt_Tldugw',
   },
   {
     id: 'yhden-jalan-jalkaprassi',
@@ -757,7 +757,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Tee jalkaprässiä yhdellä jalalla kerrallaan. Tämä lisää tasapainon ja yksipuolisen voiman haasteita. Tee kaikki toistot yhdellä jalalla ennen vaihtoa.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=x4vaHXRfKrg',
   },
   {
     id: 'bulgarialainen-kyykky-tangolla',
@@ -775,7 +775,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Istu laitteessa, jalat tyynyjä vasten. Loitonna jalkoja toisistaan työntämällä tyynyjä ulkospäin. Purista pakaralihaksia lopussa. Palaa hallitusti takaisin.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=2b97cvyH9sE',
   },
 
   // ETUREISI (QUADS)
@@ -786,7 +786,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Istu laitteessa, sääret tyynyjä vasten. Ojenna jalkoja suoriksi nostamalla tyynyä ylös. Laske hallitusti takaisin lähtöasentoon.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=ljO4jkwv8wQ',
   },
   {
     id: 'yhden-jalan-polven-ojennus',
@@ -795,7 +795,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Tee polven ojennus yhdellä jalalla kerrallaan. Tämä mahdollistaa paremman keskittymisen ja tasapainon korjaamisen jalkojen välillä.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=I1F58vIjbvc',
   },
 
   // TAKAREISI (HAMSTRINGS)
@@ -806,7 +806,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Istu laitteessa, sääret tyynyjä vasten. Koukista jalkoja vetämällä kantapäät kohti pakaroita. Laske hallitusti takaisin lähtöasentoon.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=ELOCsoDSmrg',
   },
   {
     id: 'yhden-jalan-polven-koukistus',
@@ -815,7 +815,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Tee polven koukistus yhdellä jalalla kerrallaan. Tämä mahdollistaa paremman keskittymisen ja tasapainon korjaamisen jalkojen välillä.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=N6FVnaasdq0',
   },
 
   // POHJE (CALVES)
@@ -826,7 +826,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'Smith-laite',
     instructions:
       'Aseta tanko olkapäille Smith-laitteessa, seiso varpaillasi korokkeen päällä. Nouse varpaillesi mahdollisimman korkealle ja laske kantapäät alas.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=hh5516HCu4k',
   },
   {
     id: 'pohjenousut-jalkaprassissa',
@@ -835,7 +835,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Istu jalkaprässilaitteessa, aseta jalat tason alaosaan vain varpaillesi. Työnnä taso varpaillasi ja laske kantapäät alas venytyksen saamiseksi.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=-qsRtp_PbVM',
   },
   {
     id: 'pohjenousut-istuen',
@@ -844,6 +844,6 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'laite',
     instructions:
       'Istu laitteessa, aseta jalat korokkeen päälle varpaillesi, tyyny reisien päällä. Nouse varpaillesi ylös ja laske kantapäät alas.',
-    videoUrl: '',
+    videoUrl: 'https://www.youtube.com/watch?v=esdQSIxteQg',
   },
 ];

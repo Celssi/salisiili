@@ -257,7 +257,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'talja',
     instructions:
       'Seiso taljaputoamin edessä, pidä suora kahva rinnan korkeudella. Paina kahva alas ojentamalla käsiä. Pidä kyynärpäät kiinni vartalossa. Nosta hallitusti takaisin lähtöasentoon.',
-    videoUrl: 'https://www.youtube.com/watch?v=h5lDaavNV8A',
+    videoUrl: 'https://www.youtube.com/watch?v=qAs1JvHS09E',
   },
   {
     id: 'ranskalainen-punnerrus-vinopenkissa',
@@ -331,7 +331,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     equipment: 'käsipainot',
     instructions:
       'Tee vipunostot käsipainoilla normaalisti, mutta pidä kädet ylhaalla 2 sekuntia ennen laskemista. Tämä lisää lihasten aikaatyön kuormitusta ja tehostaa harjoitusta.',
-    videoUrl: 'https://www.youtube.com/watch?v=a16ZdVTQV3Q',
+    videoUrl: 'https://www.youtube.com/watch?v=3OwPNv33Gfo',
   },
   {
     id: 'face-pull',

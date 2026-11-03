@@ -2,8 +2,8 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { Box, Spinner, Center } from '@chakra-ui/react';
-import { AnimatePresence, m } from 'framer-motion';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { m } from 'framer-motion';
+import { useSearchParams } from 'next/navigation';
 import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
@@ -17,6 +17,21 @@ import StatsView from '@/components/StatsView';
 import ProfileView from '@/components/ProfileView';
 import ExerciseLibrary from '@/components/ExerciseLibrary';
 import HistoriaView from '@/components/HistoriaView';
+
+const ALL_VIEWS: WorkoutView[] = [
+  'current',
+  'calendar',
+  'stats',
+  'history',
+  'profile',
+  'exercises',
+];
+
+function parseView(value: string | null): WorkoutView {
+  return value && (ALL_VIEWS as string[]).includes(value)
+    ? (value as WorkoutView)
+    : 'current';
+}
 
 interface ActiveViewProps {
   view: WorkoutView;
@@ -53,21 +68,13 @@ function ActiveView({ view, onOngoingWorkoutStatusChange }: ActiveViewProps) {
 function HomeContent() {
   const { user, loading, isAllowedUser } = useAuth();
   const searchParams = useSearchParams();
-  const router = useRouter();
-
-  const viewFromUrl = searchParams.get('view');
-  const activeView: WorkoutView =
-    viewFromUrl &&
-    [
-      'current',
-      'calendar',
-      'stats',
-      'history',
-      'profile',
-      'exercises',
-    ].includes(viewFromUrl)
-      ? (viewFromUrl as WorkoutView)
-      : 'current';
+  const activeView = parseView(searchParams.get('view'));
+  // Views stay mounted after the first visit so a revisit shows the previous
+  // data instantly; the rest are prefetched (mounted hidden) once idle.
+  const [visitedViews, setVisitedViews] = useState<WorkoutView[]>([activeView]);
+  if (!visitedViews.includes(activeView)) {
+    setVisitedViews([...visitedViews, activeView]);
+  }
 
   const [hasOngoingWorkout, setHasOngoingWorkout] = useState(false);
 
@@ -81,8 +88,22 @@ function HomeContent() {
       params.set('view', view);
     }
     const newUrl = params.toString() ? `/?${params.toString()}` : '/';
-    router.push(newUrl);
+    // Client-only URL update: Next syncs useSearchParams with the native
+    // History API, so no server round trip blocks the tab switch.
+    window.history.pushState(null, '', newUrl);
   };
+
+  const isSignedIn = !!user && isAllowedUser(user.email);
+  useEffect(() => {
+    if (!isSignedIn) return;
+    const prefetch = () => setVisitedViews(ALL_VIEWS);
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(prefetch, 1500);
+    return () => clearTimeout(id);
+  }, [isSignedIn]);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,21 +153,23 @@ function HomeContent() {
         onInstall={installPWA}
         hasOngoingWorkout={hasOngoingWorkout}
       />
-      <AnimatePresence mode="wait">
+      {visitedViews.map(view => (
         <m.div
-          key={activeView}
-          initial={{ opacity: 0, x: 10 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -10 }}
+          key={view}
+          hidden={view !== activeView}
+          initial={false}
+          animate={
+            view === activeView ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }
+          }
           transition={viewTransition}
           style={{ minHeight: '60vh' }}
         >
           <ActiveView
-            view={activeView}
+            view={view}
             onOngoingWorkoutStatusChange={updateOngoingWorkoutStatus}
           />
         </m.div>
-      </AnimatePresence>
+      ))}
     </Box>
   );
 }

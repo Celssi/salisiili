@@ -553,6 +553,15 @@ export const DEFAULT_EXERCISES: Exercise[] = [
       'Istu alataljalaitteessa, jalat tukevasti jalkatukia vasten. Vedä kahva vatsaa kohti pitäen selkä suorana. Purista lapaluita yhteen lopussa ja laske hallitusti takaisin.',
     videoUrl: 'https://www.youtube.com/watch?v=NYok5zjbDcw',
   },
+  {
+    id: 'selanojennus-laitteessa',
+    name: 'Selänojennus laitteessa',
+    muscle_groups: ['back', 'glutes', 'hamstrings'],
+    equipment: 'laite',
+    instructions:
+      'Säädä laite niin, että lantio on juuri tyynyjen yläreunan yläpuolella ja nilkat lukittuvat tukiin. Pidä selkä suorana ja kädet ristissä rinnalla. Laske ylävartalo hallitusti alas taivuttamalla lantiosta. Nouse takaisin suoraan linjaan selän ojentajilla ja pakaroilla, älä yliojenna ylhäällä.',
+    videoUrl: 'https://www.youtube.com/watch?v=ph3pddpKzzw',
+  },
 
   // VATSA (ABS)
   {

@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 export const PAGE_CONTAINER_PROPS = {
   maxW: '6xl' as const,
   py: { base: 4, md: 8 },
-  px: { base: 4, md: 6 },
+  px: { base: 3, md: 6 },
 };
 
 export interface PageHeadingProps extends Omit<HeadingProps, 'children'> {

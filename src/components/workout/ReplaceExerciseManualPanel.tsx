@@ -37,7 +37,7 @@ export function ReplaceExerciseManualPanel({
           px={3}
           py={2}
           border="1px solid"
-          borderColor="gray.200"
+          borderColor="border"
         >
           <Search size={18} color="gray" />
           <Input

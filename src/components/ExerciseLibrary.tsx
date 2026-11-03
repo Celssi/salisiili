@@ -508,12 +508,14 @@ export default function ExerciseLibrary() {
         {/* Search and Filter */}
         <VStack gap={4} align="stretch">
           <InputGroup
-            startElement={<Icon as={Search} color="gray.400" />}
-            startOffset="-4px"
+            startElement={<Icon as={Search} color="fg.muted" boxSize={4} />}
+            startElementProps={{ ps: 3.5 }}
           >
             <Input
               variant="subtle"
-              placeholder="Etsi liikettä nimellä, lihasryhmällä, välineellä tai ohjeista..."
+              placeholder="Etsi nimellä, lihasryhmällä tai välineellä…"
+              aria-label="Etsi liikettä"
+              ps={10}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               color="fg"

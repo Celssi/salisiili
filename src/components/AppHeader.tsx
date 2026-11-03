@@ -94,7 +94,7 @@ export default function AppHeader({
         backdropFilter="blur(10px)"
         boxShadow="sm"
       >
-        <Container maxW="6xl">
+        <Container maxW="6xl" px={{ base: 3, md: 6 }}>
           <Flex align="center" justify="space-between" py={{ base: 3, md: 4 }}>
             <HStack gap={3} align="center">
               <Box lineHeight={0} flexShrink={0}>

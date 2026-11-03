@@ -14,6 +14,7 @@ import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { FcGoogle } from 'react-icons/fc';
+import Image from 'next/image';
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -42,20 +43,29 @@ export default function LoginPage() {
   };
 
   return (
-    <Container maxW="md" py={20}>
+    <Container maxW="md" py={{ base: 12, md: 20 }} px={{ base: 3, md: 6 }}>
       <VStack gap={8} align="center">
         <Box textAlign="center">
+          <Box asChild mx="auto" mb={5} borderRadius="22%" boxShadow="sm">
+            <Image
+              priority
+              src="/icons/icon-192x192.png"
+              width={96}
+              height={96}
+              alt="Salisiili-siili"
+            />
+          </Box>
           <Heading size="2xl" mb={4}>
             Salisiili
           </Heading>
-          <Text fontSize="lg" color="gray.600">
+          <Text fontSize="lg" color="fg.muted">
             Seuraa treeniäsi ja kehitystäsi salilla
           </Text>
         </Box>
 
         <Box w="full" maxW="sm">
           {error && (
-            <Alert status="error" mb={4} borderRadius="md" title="Error">
+            <Alert status="error" mb={4} borderRadius="md" title="Virhe">
               {error}
             </Alert>
           )}
@@ -69,15 +79,15 @@ export default function LoginPage() {
             variant="outline"
             borderWidth={2}
             _hover={{
-              bg: 'gray.50',
-              borderColor: 'gray.300',
+              bg: 'bg.subtle',
+              borderColor: 'border.emphasized',
             }}
           >
             <FcGoogle />
             Kirjaudu Google-tilillä
           </Button>
 
-          <Text fontSize="sm" color="gray.500" textAlign="center" mt={4}>
+          <Text fontSize="sm" color="fg.muted" textAlign="center" mt={4}>
             Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.
           </Text>
         </Box>

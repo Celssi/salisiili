@@ -1,11 +1,11 @@
 const CACHE_NAME = 'salisiili-20261028T082';
 const urlsToCache = [
-  '/',
+  '/offline.html',
   '/manifest.json',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
-  // Add other static assets here
 ];
+const OFFLINE_URL = '/offline.html';
 
 // Install event - cache resources
 self.addEventListener('install', event => {
@@ -49,8 +49,16 @@ self.addEventListener('activate', event => {
 
 // Fetch event - network first for HTML, cache first for assets
 self.addEventListener('fetch', event => {
-  // Skip cross-origin requests
-  if (!event.request.url.startsWith(self.location.origin)) {
+  // Skip cross-origin and non-GET requests
+  if (
+    event.request.method !== 'GET' ||
+    !event.request.url.startsWith(self.location.origin)
+  ) {
+    return;
+  }
+
+  // Never cache API responses
+  if (new URL(event.request.url).pathname.startsWith('/api/')) {
     return;
   }
 
@@ -69,8 +77,10 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(() => {
-          // Fallback to cache if network fails
-          return caches.match(event.request);
+          // Fallback to cache, then to the offline page
+          return caches
+            .match(event.request)
+            .then(cached => cached || caches.match(OFFLINE_URL));
         })
     );
     return;

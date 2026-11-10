@@ -43,7 +43,12 @@ export default function LoginPage() {
   };
 
   return (
-    <Container maxW="md" py={{ base: 12, md: 20 }} px={{ base: 3, md: 6 }}>
+    <Container
+      as="main"
+      maxW="md"
+      py={{ base: 12, md: 20 }}
+      px={{ base: 3, md: 6 }}
+    >
       <VStack gap={8} align="center">
         <Box textAlign="center">
           <Box asChild mx="auto" mb={5} borderRadius="22%" boxShadow="sm">
@@ -55,7 +60,7 @@ export default function LoginPage() {
               alt="Salisiili-siili"
             />
           </Box>
-          <Heading size="2xl" mb={4}>
+          <Heading as="h1" size="2xl" mb={4}>
             Salisiili
           </Heading>
           <Text fontSize="lg" color="fg.muted">

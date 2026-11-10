@@ -26,6 +26,7 @@ export function DrawerContent({
 
 export function DrawerCloseTrigger({
   ref,
+  'aria-label': ariaLabel = 'Sulje',
   ...props
 }: ChakraDrawer.CloseTriggerProps & { ref?: React.Ref<HTMLButtonElement> }) {
   return (
@@ -36,7 +37,13 @@ export function DrawerCloseTrigger({
       {...props}
       asChild
     >
-      <CloseButton size={{ base: 'md', md: 'sm' }} ref={ref} />
+      <CloseButton
+        size="md"
+        minW="44px"
+        minH="44px"
+        aria-label={ariaLabel}
+        ref={ref}
+      />
     </ChakraDrawer.CloseTrigger>
   );
 }

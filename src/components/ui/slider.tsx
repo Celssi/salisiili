@@ -17,7 +17,10 @@ export function Slider({
   value: valueProp,
   ...rest
 }: SliderProps) {
-  const value = defaultValue ?? valueProp;
+  // Thumbs follow whichever value source the caller uses. Both must also be
+  // passed to Root, otherwise the slider silently falls back to `min` while
+  // the caller still shows its own value.
+  const value = valueProp ?? defaultValue;
 
   const marks = marksProp?.map(mark => {
     if (typeof mark === 'number') return { value: mark, label: undefined };
@@ -27,7 +30,13 @@ export function Slider({
   const hasMarkLabel = !!marks?.some(mark => mark.label);
 
   return (
-    <ChakraSlider.Root ref={ref} thumbAlignment="center" {...rest}>
+    <ChakraSlider.Root
+      ref={ref}
+      thumbAlignment="center"
+      value={valueProp}
+      defaultValue={defaultValue}
+      {...rest}
+    >
       {label && !showValue && <ChakraSlider.Label>{label}</ChakraSlider.Label>}
       {label && showValue && (
         <HStack justify="space-between">
@@ -35,7 +44,12 @@ export function Slider({
           <ChakraSlider.ValueText />
         </HStack>
       )}
-      <ChakraSlider.Control data-has-mark-label={hasMarkLabel || undefined}>
+      {/* At least 44px tall so the track is easy to hit on touch screens. */}
+      <ChakraSlider.Control
+        data-has-mark-label={hasMarkLabel || undefined}
+        minH="44px"
+        cursor="pointer"
+      >
         <ChakraSlider.Track>
           <ChakraSlider.Range />
         </ChakraSlider.Track>
@@ -50,8 +64,19 @@ function SliderThumbs(props: { value?: number[] }) {
   const { value } = props;
   return (
     <For each={value}>
-      {(thumbValue, index) => (
-        <ChakraSlider.Thumb key={`thumb-${thumbValue}`} index={index}>
+      {(_thumbValue, index) => (
+        // Keyed by index: a value-based key remounts the thumb on every change
+        // and drops keyboard focus.
+        <ChakraSlider.Thumb
+          key={`thumb-${index}`}
+          index={index}
+          boxSize="6"
+          _focusVisible={{
+            outline: '3px solid',
+            outlineColor: 'blue.focusRing',
+            outlineOffset: '2px',
+          }}
+        >
           <ChakraSlider.HiddenInput />
         </ChakraSlider.Thumb>
       )}

@@ -9,6 +9,7 @@ import {
   Card,
   Badge,
   IconButton,
+  chakra,
   useDisclosure,
 } from '@chakra-ui/react';
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
@@ -24,6 +25,7 @@ import { getUserWorkouts, deleteWorkout } from '@/lib/firestore';
 import { Workout, DEFAULT_EXERCISES } from '@/types';
 import { format } from 'date-fns';
 import { fi } from 'date-fns/locale';
+import { exercisesLabel, setsLabel } from '@/lib/finnishPlural';
 
 const MAX_WORKOUTS = 100;
 
@@ -47,8 +49,8 @@ export default function HistoriaView() {
   } = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const secondaryTextFg = useColorModeValue('gray.600', 'gray.200');
-  const tertiaryTextFg = useColorModeValue('gray.500', 'gray.300');
-  const emptyHintFg = useColorModeValue('gray.400', 'gray.300');
+  const tertiaryTextFg = useColorModeValue('gray.600', 'gray.300');
+  const emptyHintFg = useColorModeValue('gray.600', 'gray.300');
   const emptyStateIconColor = useColorModeValue('#d1d5db', '#9ca3af');
   const expandedSectionBorder = useColorModeValue('gray.100', 'gray.600');
 
@@ -122,33 +124,51 @@ export default function HistoriaView() {
                 <Card.Body py={3}>
                   <VStack gap={2} align="stretch">
                     <HStack justify="space-between" wrap="wrap" gap={2}>
-                      <HStack
+                      <chakra.button
+                        type="button"
+                        display="flex"
+                        alignItems="center"
                         gap={2}
                         flex={1}
-                        cursor="pointer"
-                        onClick={() => toggleExpand(workout.id)}
                         minW={0}
+                        minH="44px"
+                        textAlign="left"
+                        cursor="pointer"
+                        borderRadius="md"
+                        onClick={() => toggleExpand(workout.id)}
+                        aria-expanded={expandedWorkoutId === workout.id}
+                        aria-controls={`treeni-${workout.id}-liikkeet`}
+                        _focusVisible={{
+                          outline: '3px solid',
+                          outlineColor: 'blue.focusRing',
+                          outlineOffset: '2px',
+                        }}
                       >
-                        <Text fontSize="sm" fontWeight="semibold" lineClamp={1}>
+                        <Text
+                          as="span"
+                          fontSize="sm"
+                          fontWeight="semibold"
+                          lineClamp={1}
+                        >
                           {format(workout.date.toDate(), 'EEEE d.M.yyyy', {
                             locale: fi,
                           })}
                         </Text>
                         {workout.date?.toDate && (
-                          <Text fontSize="xs" color={tertiaryTextFg}>
+                          <Text as="span" fontSize="xs" color={tertiaryTextFg}>
                             {format(workout.date.toDate(), 'HH:mm', {
                               locale: fi,
                             })}
                           </Text>
                         )}
-                        <Box flexShrink={0}>
+                        <Box as="span" flexShrink={0} aria-hidden>
                           {expandedWorkoutId === workout.id ? (
                             <ChevronUp size={16} />
                           ) : (
                             <ChevronDown size={16} />
                           )}
                         </Box>
-                      </HStack>
+                      </chakra.button>
                       <HStack gap={2} flexShrink={0}>
                         <Badge
                           colorPalette={workout.completed ? 'green' : 'yellow'}
@@ -157,32 +177,40 @@ export default function HistoriaView() {
                           {workout.completed ? 'Valmis' : 'Kesken'}
                         </Badge>
                         <IconButton
-                          aria-label="Poista treeni"
-                          size="xs"
+                          aria-label={`Poista treeni ${format(
+                            workout.date.toDate(),
+                            'd.M.yyyy HH:mm'
+                          )}`}
+                          size="sm"
+                          minW="44px"
+                          minH="44px"
                           variant="ghost"
                           colorPalette="red"
                           onClick={() => handleDeleteWorkout(workout)}
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={16} aria-hidden />
                         </IconButton>
                       </HStack>
                     </HStack>
 
                     <HStack gap={4} fontSize="xs" color={secondaryTextFg}>
-                      <Text>{workout.exercises.length} liikettä</Text>
+                      <Text>{exercisesLabel(workout.exercises.length)}</Text>
                       {workout.duration && <Text>{workout.duration} min</Text>}
                       <Text>
-                        {workout.exercises.reduce(
-                          (total, ex) =>
-                            total + ex.sets.filter(set => set.completed).length,
-                          0
-                        )}{' '}
-                        sarjaa
+                        {setsLabel(
+                          workout.exercises.reduce(
+                            (total, ex) =>
+                              total +
+                              ex.sets.filter(set => set.completed).length,
+                            0
+                          )
+                        )}
                       </Text>
                     </HStack>
 
                     {expandedWorkoutId === workout.id && (
                       <Box
+                        id={`treeni-${workout.id}-liikkeet`}
                         pt={2}
                         mt={2}
                         borderTopWidth="1px"
@@ -222,7 +250,7 @@ export default function HistoriaView() {
         peruuttaa.
         {workoutToDelete && (
           <Text mt={2} fontSize="sm" color={secondaryTextFg}>
-            Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
+            Treeni: {exercisesLabel(workoutToDelete.exercises.length)},{' '}
             {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
               locale: fi,
             })}

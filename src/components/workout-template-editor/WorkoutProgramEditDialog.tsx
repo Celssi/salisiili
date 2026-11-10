@@ -38,6 +38,7 @@ import { WorkoutProgram } from '@/types';
 import { TemplateExercisesList } from '@/components/workout-template-editor/TemplateExerciseEditor';
 import { ProgramAction } from '@/components/workout-template-editor/programReducer';
 import { Dispatch } from 'react';
+import { exercisesLabel } from '@/lib/finnishPlural';
 
 interface WorkoutProgramEditDialogProps {
   open: boolean;
@@ -85,7 +86,9 @@ export function WorkoutProgramEditDialog({
           <VStack gap={6} align="stretch">
             <Card.Root>
               <Card.Header>
-                <Heading size="sm">Ohjelman perustiedot</Heading>
+                <Heading as="h3" size="sm">
+                  Ohjelman perustiedot
+                </Heading>
               </Card.Header>
               <Card.Body>
                 <VStack gap={4}>
@@ -139,7 +142,7 @@ export function WorkoutProgramEditDialog({
             <Card.Root>
               <Card.Header>
                 <HStack>
-                  <Heading size="sm">
+                  <Heading as="h3" size="sm">
                     Harjoitusmallit ({editedProgram.templates.length})
                   </Heading>
                   <Spacer />
@@ -163,7 +166,7 @@ export function WorkoutProgramEditDialog({
                             <Dumbbell size={16} />
                             <Text fontWeight="medium">{template.name}</Text>
                             <Badge colorPalette="blue">
-                              {template.exercises.length} liikettä
+                              {exercisesLabel(template.exercises.length)}
                             </Badge>
                           </HStack>
                         </Box>
@@ -247,7 +250,7 @@ export function WorkoutProgramEditDialog({
                 </AccordionRoot>
 
                 {editedProgram.templates.length === 0 && (
-                  <Text color="gray.500" textAlign="center" py={8}>
+                  <Text color="gray.600" textAlign="center" py={8}>
                     Ei malleja. Lisää ensimmäinen malli ylläolevasta napista.
                   </Text>
                 )}

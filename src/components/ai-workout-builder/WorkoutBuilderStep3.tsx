@@ -15,6 +15,7 @@ import {
   GOAL_LABELS,
   StepProps,
 } from '@/components/ai-workout-builder/workoutBuilderShared';
+import { daysLabel } from '@/lib/finnishPlural';
 
 export function WorkoutBuilderStep3({
   userGoals,
@@ -53,7 +54,7 @@ export function WorkoutBuilderStep3({
               <HStack>
                 <Badge colorPalette="purple">Harjoittelu:</Badge>
                 <Text>
-                  {userGoals.availableDays} päivää/viikko,{' '}
+                  {daysLabel(userGoals.availableDays)}/viikko,{' '}
                   {userGoals.sessionDuration} min/kerta
                 </Text>
               </HStack>

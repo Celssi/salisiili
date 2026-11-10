@@ -1,3 +1,4 @@
+import { exercisesLabel } from './finnishPlural';
 import { CreateToasterReturn } from '@chakra-ui/react';
 
 // Notification types
@@ -118,7 +119,7 @@ class NotificationService {
   exercisesAdded(count: number) {
     this.success({
       title: 'Liikkeet lisätty',
-      description: `${count} liikettä lisätty treeniin.`,
+      description: `${exercisesLabel(count)} lisätty treeniin.`,
     });
   }
 

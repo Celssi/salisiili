@@ -2,6 +2,7 @@
 
 import { Box, VStack, HStack, Text, Badge } from '@chakra-ui/react';
 import { WorkoutProgram, WorkoutTemplate } from '@/types';
+import { workoutsLabel } from '@/lib/finnishPlural';
 
 interface WeeklyWorkoutStats {
   templateCounts: Record<string, number>;
@@ -47,7 +48,7 @@ export function WeeklyStatsPanel({
           })}
         </HStack>
         <Text fontSize="xs" color={tertiaryTextFg}>
-          Yhteensä: {weeklyStats.totalWorkouts} treeniä
+          Yhteensä: {workoutsLabel(weeklyStats.totalWorkouts)}
         </Text>
       </VStack>
     </Box>

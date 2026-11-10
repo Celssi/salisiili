@@ -68,12 +68,14 @@ export function ColorModeButton({
 }: ColorModeButtonProps & { ref?: React.Ref<HTMLButtonElement> }) {
   const { toggleColorMode } = useColorMode();
   return (
-    <ClientOnly fallback={<Skeleton boxSize="9" />}>
+    <ClientOnly fallback={<Skeleton boxSize="11" />}>
       <IconButton
         onClick={toggleColorMode}
         variant="ghost"
-        aria-label="Toggle color mode"
-        size="sm"
+        aria-label="Vaihda väriteema"
+        size="md"
+        minW="44px"
+        minH="44px"
         ref={ref}
         {...props}
         css={{

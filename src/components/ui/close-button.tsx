@@ -10,7 +10,7 @@ export function CloseButton({
   ...props
 }: CloseButtonProps & { ref?: React.Ref<HTMLButtonElement> }) {
   return (
-    <ChakraIconButton variant="ghost" aria-label="Close" ref={ref} {...props}>
+    <ChakraIconButton variant="ghost" aria-label="Sulje" ref={ref} {...props}>
       {props.children ?? <LuX />}
     </ChakraIconButton>
   );

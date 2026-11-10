@@ -53,6 +53,7 @@ import {
   ExerciseProgressChart,
   type ProgressData,
 } from '@/components/ExerciseProgressChart';
+import { exercisesLabel, setsLabel, workoutsLabel } from '@/lib/finnishPlural';
 
 interface MonthlyStats {
   month: Date;
@@ -401,11 +402,11 @@ function PersonalRecordsList({ records }: PersonalRecordsListProps) {
                     <Text fontSize="2xl" fontWeight="bold" color="green.500">
                       {stat.maxWeight}
                     </Text>
-                    <Text fontSize="sm" color="gray.500">
+                    <Text fontSize="sm" color="gray.600">
                       kg
                     </Text>
                   </HStack>
-                  <Text fontSize="xs" color="gray.500">
+                  <Text fontSize="xs" color="gray.600">
                     {format(stat.lastWorkoutDate.toDate(), 'dd.MM.yyyy', {
                       locale: fi,
                     })}
@@ -444,7 +445,7 @@ function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
             <Card.Root key={monthStat.month.getMonth()} variant="outline">
               <Card.Body>
                 <VStack gap={3} align="stretch">
-                  <Text fontWeight="semibold" color="blue.600">
+                  <Text fontWeight="semibold" color="blue.700">
                     {format(monthStat.month, 'MMMM', { locale: fi })}
                   </Text>
 
@@ -461,7 +462,7 @@ function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
                       <Text fontWeight="bold" fontSize="lg">
                         {Math.round(monthStat.totalVolume / 1000)}k
                       </Text>
-                      <Text fontSize="xs" color="gray.500">
+                      <Text fontSize="xs" color="gray.600">
                         kg
                       </Text>
                     </VStack>
@@ -472,7 +473,7 @@ function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
                         <Text fontWeight="bold" fontSize="lg">
                           {monthStat.avgDuration}
                         </Text>
-                        <Text fontSize="xs" color="gray.500">
+                        <Text fontSize="xs" color="gray.600">
                           min
                         </Text>
                       </VStack>
@@ -487,9 +488,9 @@ function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
                   >
                     <ProgressBar />
                   </ProgressRoot>
-                  <Text fontSize="xs" color="gray.500" textAlign="center">
+                  <Text fontSize="xs" color="gray.600" textAlign="center">
                     {monthStat.workoutCount > 0
-                      ? `${Math.round((monthStat.workoutCount / 4.3) * 10) / 10} treeniä/viikko`
+                      ? `${workoutsLabel(Math.round((monthStat.workoutCount / 4.3) * 10) / 10)}/viikko`
                       : 'Ei treenejä'}
                   </Text>
                 </VStack>
@@ -704,7 +705,7 @@ function RecentWorkoutsList({
                       })}
                     </Text>
                     <HStack gap={4} fontSize="xs" color="gray.600">
-                      <Text>{workout.exercises.length} liikettä</Text>
+                      <Text>{exercisesLabel(workout.exercises.length)}</Text>
                       {workout.duration && <Text>{workout.duration} min</Text>}
                     </HStack>
                   </VStack>
@@ -717,22 +718,28 @@ function RecentWorkoutsList({
                         {workout.completed ? 'Valmis' : 'Kesken'}
                       </Badge>
                       <IconButton
-                        aria-label="Poista treeni"
-                        size="xs"
+                        aria-label={`Poista treeni ${format(
+                          workout.date.toDate(),
+                          'd.M.yyyy'
+                        )}`}
+                        size="sm"
+                        minW="44px"
+                        minH="44px"
                         variant="ghost"
                         colorPalette="red"
                         onClick={() => onDeleteWorkout(workout)}
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={16} aria-hidden />
                       </IconButton>
                     </HStack>
-                    <Text fontSize="xs" color="gray.500">
-                      {workout.exercises.reduce(
-                        (total, ex) =>
-                          total + ex.sets.filter(set => set.completed).length,
-                        0
-                      )}{' '}
-                      sarjaa
+                    <Text fontSize="xs" color="gray.600">
+                      {setsLabel(
+                        workout.exercises.reduce(
+                          (total, ex) =>
+                            total + ex.sets.filter(set => set.completed).length,
+                          0
+                        )
+                      )}
                     </Text>
                   </VStack>
                 </HStack>
@@ -936,7 +943,7 @@ export default function StatsView() {
                 <Text fontSize="lg" color="gray.600">
                   Ei tilastoja saatavilla
                 </Text>
-                <Text fontSize="sm" color="gray.500">
+                <Text fontSize="sm" color="gray.600">
                   Suorita muutama treeni nähdäksesi tilastot täällä
                 </Text>
               </VStack>
@@ -1015,7 +1022,7 @@ export default function StatsView() {
         peruuttaa.
         {workoutToDelete && (
           <Text mt={2} fontSize="sm" color="gray.600">
-            Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
+            Treeni: {exercisesLabel(workoutToDelete.exercises.length)},{' '}
             {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
               locale: fi,
             })}

@@ -26,6 +26,7 @@ import {
 import { translateExerciseMeasurement } from '@/lib/i18n/exerciseMeasurement';
 import { format } from 'date-fns';
 import { fi } from 'date-fns/locale';
+import { exercisesLabel } from '@/lib/finnishPlural';
 
 function summarizeExerciseSets(exercise: Workout['exercises'][number]) {
   let completedSets = 0;
@@ -90,13 +91,15 @@ export function WorkoutDayDialog({
                           {workout.completed ? 'Valmis' : 'Kesken'}
                         </Badge>
                         <IconButton
-                          aria-label="Poista treeni"
+                          aria-label={`Poista treeni ${index + 1}`}
                           size="sm"
+                          minW="44px"
+                          minH="44px"
                           variant="ghost"
                           colorPalette="red"
                           onClick={() => onDeleteWorkout(workout)}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={16} aria-hidden />
                         </IconButton>
                       </HStack>
                     </HStack>
@@ -112,7 +115,7 @@ export function WorkoutDayDialog({
                       </HStack>
                       <HStack>
                         <Weight size={14} />
-                        <Text>{workout.exercises.length} liikettä</Text>
+                        <Text>{exercisesLabel(workout.exercises.length)}</Text>
                       </HStack>
                     </HStack>
 
@@ -151,7 +154,7 @@ export function WorkoutDayDialog({
                                   </Text>
                                   <Text
                                     fontSize="xs"
-                                    color="gray.500"
+                                    color="gray.600"
                                     flexShrink={0}
                                   >
                                     {completedSets}/{totalSets} sarjaa

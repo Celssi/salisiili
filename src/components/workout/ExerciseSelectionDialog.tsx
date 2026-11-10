@@ -21,6 +21,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Plus } from 'lucide-react';
 import { Exercise, DEFAULT_EXERCISES, translateMuscleGroup } from '@/types';
+import { exercisesLabel } from '@/lib/finnishPlural';
 
 interface ExerciseSelectionDialogProps {
   open: boolean;
@@ -83,7 +84,16 @@ export function ExerciseSelectionDialog({
                             ))}
                           </HStack>
                         </VStack>
-                        <Checkbox checked={isSelected} colorPalette="blue" />
+                        <Checkbox
+                          checked={isSelected}
+                          colorPalette="blue"
+                          onCheckedChange={() => onToggleExercise(exercise)}
+                          // The card itself toggles too; keep one toggle per click.
+                          onClick={e => e.stopPropagation()}
+                          inputProps={{ 'aria-label': exercise.name }}
+                          p={2}
+                          m={-2}
+                        />
                       </HStack>
                     </Card.Body>
                   </Card.Root>
@@ -102,7 +112,7 @@ export function ExerciseSelectionDialog({
             disabled={selectedExercises.length === 0}
           >
             <Plus size={16} />
-            Lisää {selectedExercises.length} liikettä
+            Lisää {exercisesLabel(selectedExercises.length)}
           </Button>
         </DialogFooter>
       </DialogContent>

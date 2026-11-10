@@ -94,7 +94,7 @@ function profileReducer(
 }
 
 export default function ProfileView() {
-  const helperTextFg = useColorModeValue('gray.500', 'gray.300');
+  const helperTextFg = useColorModeValue('gray.600', 'gray.300');
   const { user } = useAuth();
   const [
     { userProfile, weeklyFrequency, defaultSets, defaultReps, loading },

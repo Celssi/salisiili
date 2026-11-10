@@ -15,8 +15,8 @@ export function NumberInputRoot({
       {children}
       {!hideControls && (
         <ChakraNumberInput.Control>
-          <ChakraNumberInput.IncrementTrigger />
-          <ChakraNumberInput.DecrementTrigger />
+          <ChakraNumberInput.IncrementTrigger aria-label="Lisää arvoa" />
+          <ChakraNumberInput.DecrementTrigger aria-label="Vähennä arvoa" />
         </ChakraNumberInput.Control>
       )}
     </ChakraNumberInput.Root>

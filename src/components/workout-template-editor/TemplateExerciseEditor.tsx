@@ -255,7 +255,9 @@ export function TemplateExercisesList({
   return (
     <Box>
       <HStack mb={3}>
-        <Heading size="xs">Liikkeet</Heading>
+        <Heading as="h3" size="xs">
+          Liikkeet
+        </Heading>
         <Box flex="1" />
         <Button size="sm" colorPalette="blue" onClick={onAddExercise}>
           <Plus size={14} />
@@ -276,7 +278,7 @@ export function TemplateExercisesList({
         ))}
 
         {exercises.length === 0 && (
-          <Text color="gray.500" fontSize="sm" textAlign="center" py={4}>
+          <Text color="gray.600" fontSize="sm" textAlign="center" py={4}>
             Ei liikkeitä. Lisää liike ylläolevasta napista.
           </Text>
         )}

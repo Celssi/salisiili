@@ -170,8 +170,8 @@ function HomeContent() {
 
   if (loading) {
     return (
-      <Center h="100vh">
-        <Spinner size="xl" color="blue.500" />
+      <Center as="main" h="100vh" aria-busy="true">
+        <Spinner size="xl" color="blue.500" aria-label="Ladataan" />
       </Center>
     );
   }
@@ -189,23 +189,25 @@ function HomeContent() {
         onInstall={installPWA}
         hasOngoingWorkout={hasOngoingWorkout}
       />
-      {visitedViews.map(view => (
-        <m.div
-          key={view}
-          hidden={view !== activeView}
-          initial={false}
-          animate={
-            view === activeView ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }
-          }
-          transition={viewTransition}
-          style={{ minHeight: '60vh' }}
-        >
-          <ActiveView
-            view={view}
-            onOngoingWorkoutStatusChange={updateOngoingWorkoutStatus}
-          />
-        </m.div>
-      ))}
+      <Box as="main" id="sisalto">
+        {visitedViews.map(view => (
+          <m.div
+            key={view}
+            hidden={view !== activeView}
+            initial={false}
+            animate={
+              view === activeView ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }
+            }
+            transition={viewTransition}
+            style={{ minHeight: '60vh' }}
+          >
+            <ActiveView
+              view={view}
+              onOngoingWorkoutStatusChange={updateOngoingWorkoutStatus}
+            />
+          </m.div>
+        ))}
+      </Box>
     </Box>
   );
 }

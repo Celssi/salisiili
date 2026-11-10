@@ -31,10 +31,11 @@ export function RestTimer({
     >
       {isResting && (
         <HStack
-          bg="orange.500"
+          bg="#c2410c"
           color="white"
-          px={3}
-          py={2}
+          ps={3}
+          pe={1}
+          py={1}
           borderRadius="full"
           boxShadow="lg"
           fontFamily="mono"
@@ -45,24 +46,24 @@ export function RestTimer({
         >
           <Text lineHeight={1}>💤 {formatTime(restTimer)}</Text>
           <IconButton
-            aria-label="Stop rest timer"
+            aria-label="Pysäytä palautumisajastin"
             onClick={onStopRest}
             size="xs"
             variant="ghost"
             color="white"
-            _hover={{ bg: 'orange.600' }}
+            _hover={{ bg: 'whiteAlpha.300' }}
             borderRadius="full"
-            minW="auto"
-            h="1.5rem"
-            p={1}
+            minW="44px"
+            minH="44px"
+            p={0}
           >
-            <X size={14} />
+            <X size={18} aria-hidden />
           </IconButton>
         </HStack>
       )}
 
       <Box
-        bg="blue.600"
+        bg="blue.700"
         color="white"
         px={4}
         py={2}

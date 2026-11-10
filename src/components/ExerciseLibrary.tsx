@@ -50,6 +50,7 @@ import { ExerciseVideoEmbed } from '@/components/ExerciseVideoEmbed';
 import { hasPlayableExerciseVideo } from '@/lib/youtube';
 import { PageHeading } from '@/components/ui/page-heading';
 import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
+import { exercisesLabel } from '@/lib/finnishPlural';
 
 const MuscleGroupFilterSelect = chakra('select', {
   base: {
@@ -169,7 +170,7 @@ function ExerciseDetailModal({
   );
   const bodyText = useColorModeValue('gray.700', 'gray.200');
   const metaText = useColorModeValue('gray.600', 'gray.300');
-  const subtleText = useColorModeValue('gray.500', 'gray.400');
+  const subtleText = useColorModeValue('gray.600', 'gray.400');
 
   useEffect(() => {
     if (!isOpen || !exercise) {
@@ -351,14 +352,20 @@ interface ExerciseCardProps {
 function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
   const cardBg = useColorModeValue('white', 'bg.panel');
   const hoverBg = useColorModeValue('gray.50', 'gray.700');
-  const secondaryText = useColorModeValue('gray.500', 'gray.300');
+  const secondaryText = useColorModeValue('gray.600', 'gray.300');
 
   return (
     <Card.Root
       bg={cardBg}
       cursor="pointer"
-      onClick={onClick}
+      position="relative"
       transition="all 0.2s"
+      css={{
+        '&:has(.exercise-card-open:focus-visible)': {
+          outline: '3px solid var(--chakra-colors-blue-focus-ring)',
+          outlineOffset: '2px',
+        },
+      }}
       _hover={{
         bg: hoverBg,
         shadow: 'sm',
@@ -370,8 +377,25 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
           {/* Exercise info */}
           <Box flex={1}>
             <Flex align="center" justify="space-between" mb={2}>
-              <Heading size="sm" flex={1} mr={2}>
-                {exercise.name}
+              <Heading as="h2" size="sm" flex={1} mr={2}>
+                {/* Stretched button: the whole card opens the instructions. */}
+                <chakra.button
+                  type="button"
+                  className="exercise-card-open"
+                  onClick={onClick}
+                  aria-haspopup="dialog"
+                  textAlign="left"
+                  cursor="pointer"
+                  outline="none"
+                  _after={{
+                    content: '""',
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 'inherit',
+                  }}
+                >
+                  {exercise.name}
+                </chakra.button>
               </Heading>
               <Flex align="center" gap={2}>
                 {exercise.equipment && (
@@ -437,7 +461,7 @@ function ExerciseCard({ exercise, onClick }: ExerciseCardProps) {
 export default function ExerciseLibrary() {
   const descColor = useColorModeValue('gray.600', 'gray.300');
   const countColor = useColorModeValue('gray.600', 'gray.300');
-  const emptyColor = useColorModeValue('gray.500', 'gray.400');
+  const emptyColor = useColorModeValue('gray.600', 'gray.400');
   const selectChevron = useColorModeValue(
     `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
     `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`
@@ -524,6 +548,8 @@ export default function ExerciseLibrary() {
           </InputGroup>
 
           <MuscleGroupFilterSelect
+            aria-label="Lihasryhmä"
+            minH="44px"
             value={selectedMuscleGroup}
             onChange={e => setSelectedMuscleGroup(e.target.value)}
             css={{
@@ -552,9 +578,9 @@ export default function ExerciseLibrary() {
         <Box>
           <Flex justify="space-between" align="center" mb={4}>
             <Text color={countColor}>
-              {filteredExercises.length} liikettä löytyi
+              {exercisesLabel(filteredExercises.length)} löytyi
               {(searchTerm || selectedMuscleGroup) && (
-                <Text as="span" color="blue.600" ml={1}>
+                <Text as="span" color="blue.700" ml={1}>
                   ({DEFAULT_EXERCISES.length} yhteensä)
                 </Text>
               )}

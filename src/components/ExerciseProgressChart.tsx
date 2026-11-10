@@ -14,6 +14,7 @@ import {
 import { TrendingUp } from 'lucide-react';
 import { UserExerciseStats, DEFAULT_EXERCISES } from '@/types';
 import { ExerciseProgressChartSvg } from '@/components/ExerciseProgressChartSvg';
+import { workoutsLabel } from '@/lib/finnishPlural';
 
 export interface ProgressData {
   date: Date;
@@ -62,8 +63,8 @@ export function ExerciseProgressChart({
     'rgba(30, 35, 42, 0.98)'
   );
   const progressCaptionColor = useColorModeValue('gray.600', 'gray.300');
-  const chartEmptyTitleColor = useColorModeValue('gray.500', 'gray.300');
-  const chartEmptySubColor = useColorModeValue('gray.400', 'gray.400');
+  const chartEmptyTitleColor = useColorModeValue('gray.600', 'gray.300');
+  const chartEmptySubColor = useColorModeValue('gray.600', 'gray.400');
   const weightIncrease = calculateWeightIncrease(progressData);
 
   return (
@@ -106,7 +107,9 @@ export function ExerciseProgressChart({
                     <Text>{Math.abs(weightIncrease)}kg</Text>
                   </HStack>
                 </StatValueText>
-                <StatHelpText>{progressData.length} treeniä</StatHelpText>
+                <StatHelpText>
+                  {workoutsLabel(progressData.length)}
+                </StatHelpText>
               </StatRoot>
             </HStack>
 
@@ -159,7 +162,7 @@ export function ExerciseProgressChart({
             </Box>
           </VStack>
         ) : (
-          <Text color="gray.500">
+          <Text color="gray.600">
             Ei kehitystietoja saatavilla valitulle liikkeelle
           </Text>
         )}

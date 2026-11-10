@@ -133,7 +133,9 @@ export default function WorkoutProgramBuilder({
               <Card.Header pb={2}>
                 <HStack justify="space-between">
                   <VStack align="start" gap={1}>
-                    <Heading size="sm">{program.name}</Heading>
+                    <Heading as="h3" size="sm">
+                      {program.name}
+                    </Heading>
                     {program.isActive && (
                       <Badge colorPalette="green" size="sm">
                         Aktiivinen

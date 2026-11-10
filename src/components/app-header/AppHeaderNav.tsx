@@ -50,6 +50,7 @@ function NavButton({
         colorPalette="blue"
         onClick={() => onClick(view)}
         position="relative"
+        aria-current={isActive ? 'page' : undefined}
       >
         {label}
         {showIndicator && <OngoingWorkoutIndicator variant="desktop" />}
@@ -64,8 +65,10 @@ function NavButton({
       justifyContent="flex-start"
       w="full"
       onClick={() => onClick(view)}
-      size="md"
+      size="lg"
+      minH="44px"
       position="relative"
+      aria-current={isActive ? 'page' : undefined}
     >
       {label}
       {showIndicator && <OngoingWorkoutIndicator variant="mobile" />}

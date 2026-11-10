@@ -54,7 +54,7 @@ export function ExerciseVideoEmbed({
             align="center"
             justify="center"
             direction="column"
-            color="gray.500"
+            color="gray.600"
             h="100%"
           >
             <Icon as={Play} boxSize={12} mb={2} />

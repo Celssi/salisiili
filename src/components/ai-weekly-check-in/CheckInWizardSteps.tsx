@@ -58,38 +58,36 @@ function RatingSlider({
   onChange: (value: number) => void;
 }) {
   return (
-    <Field label={label}>
-      <VStack gap={4} w="100%">
-        <HStack
-          justify="space-between"
-          width="100%"
-          px={0}
-          fontSize="sm"
-          color="inherit"
-        >
-          <Text>{minLabel}</Text>
-          <Text>{maxLabel}</Text>
-        </HStack>
-        <Box px={0} width="100%">
-          <Slider
-            value={[value]}
-            onValueChange={({ value: v }) => onChange(v[0])}
-            min={1}
-            max={10}
-            step={1}
-            colorPalette={colorPalette}
-          />
-        </Box>
-        <Text
-          textAlign="center"
-          fontSize="sm"
-          color={tertiaryTextFg}
-          fontWeight="medium"
-        >
-          Valittu: {value}
-        </Text>
-      </VStack>
-    </Field>
+    <VStack gap={3} w="100%" align="stretch">
+      <Box width="100%">
+        {/* The slider renders its own label, so the thumb's aria-labelledby
+            points to an element that exists. Value, shown text and the
+            submitted answer all come from the same `value` prop. */}
+        <Slider
+          label={label}
+          value={[value]}
+          onValueChange={({ value: v }) => onChange(v[0])}
+          getAriaValueText={() => `${value} / 10`}
+          min={1}
+          max={10}
+          step={1}
+          colorPalette={colorPalette}
+        />
+      </Box>
+      <HStack justify="space-between" width="100%" fontSize="sm" aria-hidden>
+        <Text>{minLabel}</Text>
+        <Text>{maxLabel}</Text>
+      </HStack>
+      <Text
+        textAlign="center"
+        fontSize="sm"
+        color={tertiaryTextFg}
+        fontWeight="medium"
+        aria-hidden
+      >
+        Valittu: {value}
+      </Text>
+    </VStack>
   );
 }
 
@@ -277,7 +275,9 @@ export function CheckInRecommendations({
             <Card.Header>
               <HStack>
                 <TrendingUp size={20} />
-                <Heading size="sm">Painojen säädöt</Heading>
+                <Heading as="h3" size="sm">
+                  Painojen säädöt
+                </Heading>
               </HStack>
             </Card.Header>
             <Card.Body>
@@ -309,7 +309,9 @@ export function CheckInRecommendations({
             <Card.Header>
               <HStack>
                 <AlertTriangle size={20} />
-                <Heading size="sm">Sarja- ja toistomäärät</Heading>
+                <Heading as="h3" size="sm">
+                  Sarja- ja toistomäärät
+                </Heading>
               </HStack>
             </Card.Header>
             <Card.Body>
@@ -343,7 +345,9 @@ export function CheckInRecommendations({
             <Card.Header>
               <HStack>
                 <Calendar size={20} />
-                <Heading size="sm">Liike-muutokset</Heading>
+                <Heading as="h3" size="sm">
+                  Liike-muutokset
+                </Heading>
               </HStack>
             </Card.Header>
             <Card.Body>
@@ -379,7 +383,9 @@ export function CheckInRecommendations({
           <Card.Header>
             <HStack>
               <ThumbsUp size={20} />
-              <Heading size="sm">Seuraavan viikon fokus</Heading>
+              <Heading as="h3" size="sm">
+                Seuraavan viikon fokus
+              </Heading>
             </HStack>
           </Card.Header>
           <Card.Body>

@@ -24,6 +24,7 @@ import {
   WorkoutProgram,
   WorkoutTemplate,
 } from '@/types';
+import { exercisesLabel } from '@/lib/finnishPlural';
 
 const DEFAULT_EXERCISES_BY_ID = new Map(
   DEFAULT_EXERCISES.map(exercise => [exercise.id, exercise])
@@ -196,10 +197,12 @@ function ProgramTemplateCard({
       <Card.Body pt={isSuggested ? 5 : undefined}>
         <VStack gap={3} h="full">
           <VStack gap={1} textAlign="center">
-            <Heading size="sm">{template.name}</Heading>
+            <Heading as="h3" size="sm">
+              {template.name}
+            </Heading>
             <HStack gap={2}>
               <Text fontSize="xs" color={tertiaryTextFg}>
-                {template.exercises.length} liikettä
+                {exercisesLabel(template.exercises.length)}
               </Text>
               {weekCount > 0 ? (
                 <Badge colorPalette="green" size="sm">

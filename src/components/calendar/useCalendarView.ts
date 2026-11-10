@@ -29,6 +29,8 @@ import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { notificationService } from '@/lib/notificationService';
 import { toaster } from '@/components/ui/toaster-store';
+import { computeWorkoutStats, workoutsInSummaryPeriod } from './calendarStats';
+export type { WorkoutStats } from './calendarStats';
 
 export type ViewMode = 'month' | 'week' | 'year';
 
@@ -132,34 +134,6 @@ function selectionReducer(
   }
 }
 
-export interface WorkoutStats {
-  count: number;
-  exercises: number;
-  avgDuration: number;
-  completedSets: number;
-}
-
-function computeWorkoutStats(workouts: Workout[]): WorkoutStats {
-  let exercises = 0;
-  let totalDuration = 0;
-  let completedSets = 0;
-  for (const w of workouts) {
-    exercises += w.exercises.length;
-    totalDuration += w.duration || 0;
-    for (const ex of w.exercises) {
-      for (const set of ex.sets) {
-        if (set.completed) completedSets++;
-      }
-    }
-  }
-  return {
-    count: workouts.length,
-    exercises,
-    avgDuration: Math.round(totalDuration / Math.max(workouts.length, 1)),
-    completedSets,
-  };
-}
-
 export function useCalendarView() {
   const { user } = useAuth();
   const [calendar, dispatchCalendar] = useReducer(
@@ -223,7 +197,8 @@ export function useCalendarView() {
 
     if (viewMode === 'year') {
       startDate = new Date(currentYear, 0, 1);
-      endDate = new Date(currentYear, 11, 31);
+      // Include the whole of 31 December, not just its first instant.
+      endDate = new Date(currentYear, 11, 31, 23, 59, 59, 999);
     } else if (viewMode === 'month') {
       startDate = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
       endDate = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
@@ -289,7 +264,15 @@ export function useCalendarView() {
     return byMonth;
   }, [workouts, currentYear]);
 
-  const workoutStats = useMemo(() => computeWorkoutStats(workouts), [workouts]);
+  // Summary counts only the period itself, not the neighbouring-month days
+  // the month grid shows to fill whole weeks.
+  const workoutStats = useMemo(
+    () =>
+      computeWorkoutStats(
+        workoutsInSummaryPeriod(workouts, viewMode, currentDate, currentYear)
+      ),
+    [workouts, viewMode, currentDate, currentYear]
+  );
 
   const handleMonthClick = useCallback((month: number) => {
     dispatchCalendar({ type: 'SELECT_MONTH', month });

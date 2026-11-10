@@ -33,6 +33,7 @@ import {
   type ViewMode,
   type WorkoutStats,
 } from '@/components/calendar/useCalendarView';
+import { exercisesLabel, workoutsLabel } from '@/lib/finnishPlural';
 
 interface DayCellProps {
   day: Date;
@@ -60,6 +61,7 @@ function DayCell({
   const hasWorkouts = dayWorkouts.length > 0;
   const today = isToday(day);
   const dotCount = Math.min(dayWorkouts.length, 3);
+  const dayLabel = format(day, 'cccc d.M.yyyy', { locale: fi });
 
   return (
     <m.div
@@ -74,10 +76,24 @@ function DayCell({
       style={{ minWidth: 0 }}
     >
       <Card.Root
+        {...(hasWorkouts
+          ? {
+              as: 'button' as const,
+              onClick: () => onDateClick(day),
+              'aria-label': `${dayLabel}, ${workoutsLabel(dayWorkouts.length)}`,
+            }
+          : { 'aria-label': dayLabel, role: 'group' })}
+        aria-current={today ? 'date' : undefined}
+        w="full"
+        textAlign="left"
         variant="outline"
         h={{ base: '68px', md: '108px' }}
         cursor={hasWorkouts ? 'pointer' : 'default'}
-        onClick={() => onDateClick(day)}
+        _focusVisible={{
+          outline: '3px solid',
+          outlineColor: 'blue.focusRing',
+          outlineOffset: '2px',
+        }}
         bg={cardBg}
         borderColor={today ? 'blue.500' : borderColor}
         borderWidth={today ? '2px' : '1px'}
@@ -111,8 +127,7 @@ function DayCell({
               mt={1}
               lineClamp={1}
             >
-              {dayWorkouts.length}{' '}
-              {dayWorkouts.length === 1 ? 'treeni' : 'treeniä'}
+              {workoutsLabel(dayWorkouts.length)}
             </Text>
           )}
           {hasWorkouts && (
@@ -197,7 +212,7 @@ function CalendarGrid({
           {Array.from({ length: 12 }, (_, index) => {
             const monthWorkouts = workoutsByMonth[index];
             const hasWorkouts = monthWorkouts.length > 0;
-            const monthName = format(new Date(currentYear, index, 1), 'MMMM', {
+            const monthName = format(new Date(currentYear, index, 1), 'LLLL', {
               locale: fi,
             });
             const isCurrentMonth =
@@ -212,10 +227,23 @@ function CalendarGrid({
             return (
               <Card.Root
                 key={index}
+                as="button"
+                w="full"
+                aria-label={`${monthName} ${currentYear}, ${
+                  hasWorkouts
+                    ? workoutsLabel(monthWorkouts.length)
+                    : 'ei treenejä'
+                }`}
+                aria-current={isCurrentMonth ? 'date' : undefined}
                 variant="outline"
                 h={{ base: '100px', md: '120px' }}
                 cursor="pointer"
                 onClick={() => onMonthClick(index)}
+                _focusVisible={{
+                  outline: '3px solid',
+                  outlineColor: 'blue.focusRing',
+                  outlineOffset: '2px',
+                }}
                 bg={cardBg}
                 borderColor={isCurrentMonth ? 'blue.400' : borderColor}
                 borderWidth={isCurrentMonth ? '2px' : '1px'}
@@ -259,14 +287,14 @@ function CalendarGrid({
                           variant="subtle"
                           size={{ base: 'sm', md: 'md' }}
                         >
-                          {monthWorkouts.length} treeniä
+                          {workoutsLabel(monthWorkouts.length)}
                         </Badge>
                         <Text
                           fontSize={{ base: 'xs', md: 'sm' }}
                           color={mutedFg}
                           textAlign="center"
                         >
-                          {exerciseCount} liikettä
+                          {exercisesLabel(exerciseCount)}
                         </Text>
                       </VStack>
                     ) : (
@@ -581,7 +609,7 @@ export default function CalendarView() {
                   {viewMode === 'year'
                     ? `${currentYear}`
                     : viewMode === 'month'
-                      ? format(currentDate, 'MMMM yyyy', { locale: fi })
+                      ? format(currentDate, 'LLLL yyyy', { locale: fi })
                       : `${format(startOfWeek(currentDate, { weekStartsOn: 1 }), 'dd.MM', { locale: fi })} - ${format(endOfWeek(currentDate, { weekStartsOn: 1 }), 'dd.MM.yyyy', { locale: fi })}`}
                 </Heading>
                 <IconButton
@@ -651,7 +679,7 @@ export default function CalendarView() {
         peruuttaa.
         {workoutToDelete && (
           <Text mt={2} fontSize="sm" color="gray.600">
-            Treeni: {workoutToDelete.exercises.length} liikettä,{' '}
+            Treeni: {exercisesLabel(workoutToDelete.exercises.length)},{' '}
             {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
               locale: fi,
             })}

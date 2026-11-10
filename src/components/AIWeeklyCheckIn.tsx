@@ -130,7 +130,7 @@ export default function AIWeeklyCheckIn({
   onCheckInComplete,
 }: AIWeeklyCheckInProps) {
   const secondaryTextFg = useColorModeValue('gray.600', 'gray.200');
-  const tertiaryTextFg = useColorModeValue('gray.500', 'gray.300');
+  const tertiaryTextFg = useColorModeValue('gray.600', 'gray.300');
   const { user } = useAuth();
   const [state, dispatch] = useReducer(checkInReducer, initialCheckInState);
   const {

@@ -31,6 +31,7 @@ export function PageHeading({
         <Icon as={IconComponent} boxSize={{ base: 7, md: 8 }} display="block" />
       </Box>
       <Heading
+        as="h1"
         size={{ base: 'md', md: 'lg' }}
         lineHeight="shorter"
         display="flex"

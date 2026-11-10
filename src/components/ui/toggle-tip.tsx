@@ -72,7 +72,7 @@ export function InfoTip({
     <ToggleTip content={children} {...rest} ref={ref}>
       <IconButton
         variant="ghost"
-        aria-label="info"
+        aria-label="Lisätietoja"
         size="2xs"
         colorPalette="gray"
         {...buttonProps}

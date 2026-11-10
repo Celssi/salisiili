@@ -9,7 +9,7 @@ export const system = createSystem(defaultConfig, {
       },
       colors: {
         bg: {
-          canvas: { value: '#ffffff' },
+          canvas: { value: '#faf6ee' },
         },
         // Pääväri: teali (colorPalette="blue" säilyy, sävyt uudet)
         blue: {
@@ -37,10 +37,11 @@ export const system = createSystem(defaultConfig, {
           900: { value: '#14532d' },
         },
         gray: {
-          50: { value: '#f9fafb' },
-          100: { value: '#f3f4f6' },
-          200: { value: '#e5e7eb' },
-          300: { value: '#d1d5db' },
+          // Warm cream neutrals shared with Paperi and Reseptori.
+          50: { value: '#faf6ee' },
+          100: { value: '#f3ede2' },
+          200: { value: '#e8dfcf' },
+          300: { value: '#d8ccb8' },
           400: { value: '#9ca3af' },
           500: { value: '#6b7280' },
           600: { value: '#4b5563' },
@@ -53,10 +54,19 @@ export const system = createSystem(defaultConfig, {
     },
     semanticTokens: {
       colors: {
+        // Primary teal: white text on #0d9488 is only 3.7:1, #0f766e is 5.5:1.
+        blue: {
+          solid: { value: { base: '#0f766e', _dark: '{colors.blue.500}' } },
+          fg: { value: { base: '#115e59', _dark: '{colors.blue.300}' } },
+          focusRing: {
+            value: { base: '#0f766e', _dark: '{colors.blue.400}' },
+          },
+          border: { value: { base: '#0f766e', _dark: '{colors.blue.400}' } },
+        },
         bg: {
           DEFAULT: {
             value: {
-              base: '{colors.white}',
+              base: '#fffdf9',
               // Hiilenharmaa sivupinta (ei musta)
               _dark: '#252a32',
             },
@@ -69,7 +79,7 @@ export const system = createSystem(defaultConfig, {
           },
           panel: {
             value: {
-              base: '{colors.white}',
+              base: '#fffdf9',
               _dark: '#2d343e',
             },
           },

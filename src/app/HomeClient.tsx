@@ -8,7 +8,10 @@ import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
 import { usePWA } from '@/hooks/usePWA';
-import { getUserOngoingWorkout } from '@/lib/firestore';
+import {
+  getUserOngoingWorkout,
+  repairOrphanedExerciseStats,
+} from '@/lib/firestore';
 import LoginPage from '@/components/LoginPage';
 import AppHeader from '@/components/AppHeader';
 import WorkoutViewComponent from '@/components/WorkoutView';
@@ -17,6 +20,20 @@ import StatsView from '@/components/StatsView';
 import ProfileView from '@/components/ProfileView';
 import ExerciseLibrary from '@/components/ExerciseLibrary';
 import HistoriaView from '@/components/HistoriaView';
+
+/**
+ * One-off cleanup (10.11.2026): a QA test workout with one 1 kg set of
+ * Hauiskääntö käsipainoilla was finished and then deleted before deleting
+ * recomputed derived data. Rebuild that exercise's stats (and a template
+ * target still holding the test weight) from Lauri's remaining history.
+ * repairOrphanedExerciseStats is a no-op unless the stats are newer than
+ * every remaining set. Runs once per device.
+ */
+const STATS_REPAIR = {
+  key: 'salisiili-stats-repair-2026-11-10',
+  email: 'lauri.mukkala.fi@gmail.com',
+  exerciseId: 'hauiskaanto-kasipainoilla',
+};
 
 const ALL_VIEWS: WorkoutView[] = [
   'current',
@@ -125,6 +142,25 @@ function HomeContent() {
       cancelled = true;
     };
   }, [user?.email]);
+
+  useEffect(() => {
+    if (!isSignedIn || user?.email !== STATS_REPAIR.email) return;
+    try {
+      if (localStorage.getItem(STATS_REPAIR.key)) return;
+    } catch {
+      return;
+    }
+    repairOrphanedExerciseStats(user.email, STATS_REPAIR.exerciseId)
+      .then(result => {
+        console.info(`[Salisiili] stats repair: ${result}`);
+        try {
+          localStorage.setItem(STATS_REPAIR.key, result);
+        } catch {
+          // Storage unavailable: the repair is idempotent, it may run again.
+        }
+      })
+      .catch(error => console.error('Stats repair failed:', error));
+  }, [isSignedIn, user?.email]);
 
   const viewTransition = useMotionSafeTransition(motionTransition.view);
 

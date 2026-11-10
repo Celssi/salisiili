@@ -17,6 +17,12 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { User, Workout, UserExerciseStats, WorkoutProgram } from '@/types';
+import {
+  computeExerciseStatsFromWorkouts,
+  exercisesWithCompletedSets,
+  optimalWeightInWorkout,
+  revertedTemplateWeight,
+} from './derivedWorkoutData';
 
 // Collections
 const COLLECTIONS = {
@@ -127,9 +133,184 @@ export const updateWorkout = async (
   });
 };
 
+/**
+ * Deletes a workout and rebuilds what was derived from it: the exercise_stats
+ * of its exercises and, if it was the latest workout that set them, the
+ * target weights in the active program ("mallit"). Derived updates are
+ * best-effort; the delete itself never fails because of them.
+ */
 export const deleteWorkout = async (workoutId: string) => {
   const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
+  const deleted = await getWorkout(workoutId).catch(() => null);
   await deleteDoc(workoutRef);
+  if (!deleted) return;
+  try {
+    await recomputeDerivedDataAfterDelete(deleted);
+  } catch (error) {
+    console.error('Error recomputing stats after workout delete:', error);
+  }
+};
+
+const getUserWorkoutsOnce = async (userId: string): Promise<Workout[]> => {
+  const q = query(
+    collection(db, COLLECTIONS.WORKOUTS),
+    where('userId', '==', userId),
+    orderBy('date', 'desc')
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(d => ({ id: d.id, ...d.data() }) as Workout);
+};
+
+/** Overwrite (or remove) one exercise_stats doc from the given history. */
+const writeRecomputedExerciseStats = async (
+  userId: string,
+  exerciseId: string,
+  history: Workout[]
+) => {
+  const statsRef = doc(
+    db,
+    COLLECTIONS.EXERCISE_STATS,
+    `${userId}_${exerciseId}`
+  );
+  const snap = await getDoc(statsRef);
+  if (!snap.exists()) return;
+  const recomputed = computeExerciseStatsFromWorkouts(history, exerciseId);
+  if (!recomputed) {
+    // Only the deleted workout had sets for this exercise.
+    await deleteDoc(statsRef);
+    return;
+  }
+  await updateDoc(statsRef, {
+    maxWeight: recomputed.maxWeight,
+    lastWeight: recomputed.lastWeight,
+    totalSets: recomputed.totalSets,
+    totalReps: recomputed.totalReps,
+    lastWorkoutDate: Timestamp.fromMillis(recomputed.lastSetMillis),
+    updatedAt: serverTimestamp(),
+  });
+};
+
+const revertActiveProgramTemplates = async (
+  userId: string,
+  deleted: Workout,
+  remaining: Workout[],
+  exerciseIds: string[]
+) => {
+  const program = await getActiveWorkoutProgram(userId);
+  if (!program?.templates?.length) return;
+  let changed = false;
+  const templates = program.templates.map(template => ({
+    ...template,
+    exercises: template.exercises.map(templateExercise => {
+      if (!exerciseIds.includes(templateExercise.exerciseId)) {
+        return templateExercise;
+      }
+      const restored = revertedTemplateWeight(
+        templateExercise.targetWeight,
+        deleted,
+        remaining,
+        templateExercise.exerciseId
+      );
+      if (restored === null) return templateExercise;
+      changed = true;
+      return { ...templateExercise, targetWeight: restored };
+    }),
+  }));
+  if (changed) {
+    await updateWorkoutProgram(program.id, { templates });
+  }
+};
+
+const recomputeDerivedDataAfterDelete = async (deleted: Workout) => {
+  const exerciseIds = exercisesWithCompletedSets(deleted);
+  if (exerciseIds.length === 0 || !deleted.userId) return;
+  const remaining = (await getUserWorkoutsOnce(deleted.userId)).filter(
+    w => w.id !== deleted.id
+  );
+  for (const exerciseId of exerciseIds) {
+    await writeRecomputedExerciseStats(deleted.userId, exerciseId, remaining);
+  }
+  await revertActiveProgramTemplates(
+    deleted.userId,
+    deleted,
+    remaining,
+    exerciseIds
+  );
+};
+
+/**
+ * One-off repair for stats left behind by a workout that was deleted before
+ * deleteWorkout recomputed derived data. Touches an exercise only when its
+ * stats are newer than every remaining set (i.e. they came from a workout
+ * that no longer exists); then rebuilds them from the remaining history and
+ * restores a program target weight that still equals the orphaned weight.
+ * Returns a short description of what changed, for logging.
+ */
+export const repairOrphanedExerciseStats = async (
+  userId: string,
+  exerciseId: string
+): Promise<string> => {
+  const statsRef = doc(
+    db,
+    COLLECTIONS.EXERCISE_STATS,
+    `${userId}_${exerciseId}`
+  );
+  const snap = await getDoc(statsRef);
+  if (!snap.exists()) return 'no stats';
+  const stats = snap.data() as UserExerciseStats;
+  const history = await getUserWorkoutsOnce(userId);
+  const recomputed = computeExerciseStatsFromWorkouts(history, exerciseId);
+  const statsMillis = stats.lastWorkoutDate?.toMillis?.() ?? 0;
+  const TOLERANCE_MS = 5 * 60 * 1000;
+  if (recomputed && statsMillis <= recomputed.lastSetMillis + TOLERANCE_MS) {
+    return 'stats match history';
+  }
+  if (!recomputed) return 'no remaining history; left unchanged';
+
+  const orphanWeight = stats.lastWeight;
+  await updateDoc(statsRef, {
+    maxWeight: recomputed.maxWeight,
+    lastWeight: recomputed.lastWeight,
+    totalSets: recomputed.totalSets,
+    totalReps: recomputed.totalReps,
+    lastWorkoutDate: Timestamp.fromMillis(recomputed.lastSetMillis),
+    updatedAt: serverTimestamp(),
+  });
+  let summary = `stats lastWeight ${orphanWeight} -> ${recomputed.lastWeight}`;
+
+  const latestCompleted = history
+    .filter(w => w.completed && optimalWeightInWorkout(w, exerciseId) > 0)
+    .sort((a, b) => b.date.toMillis() - a.date.toMillis())[0];
+  const program = await getActiveWorkoutProgram(userId);
+  // Only touch a template when the orphaned weight really differs from the
+  // remaining history (the leftover test set), never on a timing quirk alone.
+  if (
+    latestCompleted &&
+    program?.templates?.length &&
+    orphanWeight !== recomputed.lastWeight
+  ) {
+    const restored = optimalWeightInWorkout(latestCompleted, exerciseId);
+    let changed = false;
+    const templates = program.templates.map(template => ({
+      ...template,
+      exercises: template.exercises.map(templateExercise => {
+        if (
+          templateExercise.exerciseId === exerciseId &&
+          templateExercise.targetWeight === orphanWeight &&
+          restored !== orphanWeight
+        ) {
+          changed = true;
+          return { ...templateExercise, targetWeight: restored };
+        }
+        return templateExercise;
+      }),
+    }));
+    if (changed) {
+      await updateWorkoutProgram(program.id, { templates });
+      summary += `; template target ${orphanWeight} -> ${restored}`;
+    }
+  }
+  return summary;
 };
 
 const getWorkout = async (workoutId: string): Promise<Workout | null> => {

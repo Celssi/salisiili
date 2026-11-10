@@ -1,4 +1,4 @@
-import { Slider as ChakraSlider, For, HStack } from '@chakra-ui/react';
+import { Slider as ChakraSlider, HStack } from '@chakra-ui/react';
 import * as React from 'react';
 
 export interface SliderProps extends ChakraSlider.RootProps {
@@ -60,16 +60,24 @@ export function Slider({
   );
 }
 
+// Slot identity, not the numeric value. A value key remounts the thumb on
+// every change and drops keyboard focus. Chakra still addresses thumbs by slot.
+const THUMB_SLOTS = ['start', 'end', 'third', 'fourth'] as const;
+const THUMB_INDEX: Record<(typeof THUMB_SLOTS)[number], number> = {
+  start: 0,
+  end: 1,
+  third: 2,
+  fourth: 3,
+};
+
 function SliderThumbs(props: { value?: number[] }) {
-  const { value } = props;
+  const count = props.value?.length ?? 0;
   return (
-    <For each={value}>
-      {(_thumbValue, index) => (
-        // Keyed by index: a value-based key remounts the thumb on every change
-        // and drops keyboard focus.
+    <>
+      {THUMB_SLOTS.slice(0, count).map(slot => (
         <ChakraSlider.Thumb
-          key={`thumb-${index}`}
-          index={index}
+          key={slot}
+          index={THUMB_INDEX[slot]}
           boxSize="6"
           _focusVisible={{
             outline: '3px solid',
@@ -79,8 +87,8 @@ function SliderThumbs(props: { value?: number[] }) {
         >
           <ChakraSlider.HiddenInput />
         </ChakraSlider.Thumb>
-      )}
-    </For>
+      ))}
+    </>
   );
 }
 

@@ -199,10 +199,11 @@ const revertActiveProgramTemplates = async (
   const program = await getActiveWorkoutProgram(userId);
   if (!program?.templates?.length) return;
   let changed = false;
+  const affectedExercises = new Set(exerciseIds);
   const templates = program.templates.map(template => ({
     ...template,
     exercises: template.exercises.map(templateExercise => {
-      if (!exerciseIds.includes(templateExercise.exerciseId)) {
+      if (!affectedExercises.has(templateExercise.exerciseId)) {
         return templateExercise;
       }
       const restored = revertedTemplateWeight(
@@ -227,9 +228,11 @@ const recomputeDerivedDataAfterDelete = async (deleted: Workout) => {
   const remaining = (await getUserWorkoutsOnce(deleted.userId)).filter(
     w => w.id !== deleted.id
   );
-  for (const exerciseId of exerciseIds) {
-    await writeRecomputedExerciseStats(deleted.userId, exerciseId, remaining);
-  }
+  await Promise.all(
+    exerciseIds.map(exerciseId =>
+      writeRecomputedExerciseStats(deleted.userId, exerciseId, remaining)
+    )
+  );
   await revertActiveProgramTemplates(
     deleted.userId,
     deleted,

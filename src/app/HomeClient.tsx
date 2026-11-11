@@ -89,9 +89,14 @@ function HomeContent() {
   // Views stay mounted after the first visit so a revisit shows the previous
   // data instantly; the rest are prefetched (mounted hidden) once idle.
   const [visitedViews, setVisitedViews] = useState<WorkoutView[]>([activeView]);
-  if (!visitedViews.includes(activeView)) {
-    setVisitedViews([...visitedViews, activeView]);
-  }
+  useEffect(() => {
+    setVisitedViews(prev =>
+      prev.includes(activeView) ? prev : [...prev, activeView]
+    );
+  }, [activeView]);
+  const viewsToRender = visitedViews.includes(activeView)
+    ? visitedViews
+    : [...visitedViews, activeView];
 
   const [hasOngoingWorkout, setHasOngoingWorkout] = useState(false);
 
@@ -190,7 +195,7 @@ function HomeContent() {
         hasOngoingWorkout={hasOngoingWorkout}
       />
       <Box as="main" id="sisalto">
-        {visitedViews.map(view => (
+        {viewsToRender.map(view => (
           <m.div
             key={view}
             hidden={view !== activeView}

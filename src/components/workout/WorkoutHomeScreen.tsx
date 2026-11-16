@@ -360,7 +360,8 @@ function ProgramHomeCard({
             const templateKey = template.id || `template-${index}`;
             return (
               <ProgramTemplateCard
-                key={templateKey}
+                // Template names are unique within a programme; older templates lack an id.
+                key={template.id || template.name}
                 template={template}
                 index={index}
                 isSuggested={index === suggestedTemplateIndex && !hasOngoing}

@@ -38,7 +38,7 @@ export function WeeklyStatsPanel({
             const templateKey = template.id || `template-${index}`;
             const count = weeklyStats.templateCounts[templateKey] || 0;
             return (
-              <HStack key={templateKey} gap={1}>
+              <HStack key={template.id || template.name} gap={1}>
                 <Text fontSize="xs" color={secondaryTextFg}>
                   {template.name}:
                 </Text>

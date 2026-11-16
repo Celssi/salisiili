@@ -33,10 +33,12 @@ export function WeeklyStatsPanel({
           📊 Tällä viikolla
         </Text>
         <HStack gap={4} justify="center" flexWrap="wrap">
-          {activeProgram.templates.map((template: WorkoutTemplate) => {
-            const count = weeklyStats.templateCounts[template.id] || 0;
+          {activeProgram.templates.map((template: WorkoutTemplate, index) => {
+            // Older templates may lack an id; workouts store `template-<index>` then.
+            const templateKey = template.id || `template-${index}`;
+            const count = weeklyStats.templateCounts[templateKey] || 0;
             return (
-              <HStack key={template.id} gap={1}>
+              <HStack key={templateKey} gap={1}>
                 <Text fontSize="xs" color={secondaryTextFg}>
                   {template.name}:
                 </Text>

@@ -43,6 +43,7 @@ export function WorkoutActiveScreen({
   setEdit,
   theme,
   collapsedExercises,
+  progression,
   onAddExercise,
   onFinishWorkout,
   onToggleExerciseCollapse,
@@ -186,6 +187,7 @@ export function WorkoutActiveScreen({
                 {!collapsed && (
                   <Card.Body p={{ base: 3, md: 2 }}>
                     <ExerciseSetList
+                      progression={progression[workoutExercise.exerciseId]}
                       workoutExercise={workoutExercise}
                       exerciseIndex={exerciseIndex}
                       homeBorder={homeBorder}

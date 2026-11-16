@@ -17,6 +17,10 @@ import AIWeeklyCheckIn from '@/components/AIWeeklyCheckIn';
 import { PageHeading } from '@/components/ui/page-heading';
 import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 import { WeeklyStatsPanel } from '@/components/workout/WeeklyStatsPanel';
+import {
+  TrainingPanel,
+  type TrainingSummary,
+} from '@/components/workout/TrainingPanel';
 import type { WeeklyWorkoutStats } from '@/components/workout/workoutViewState';
 import {
   DEFAULT_EXERCISES,
@@ -54,6 +58,8 @@ interface WorkoutHomeScreenProps {
     templateIndex: number
   ) => void;
   onStartWorkout: () => void;
+  training: TrainingSummary | null;
+  onTogglePause: () => void;
 }
 
 function emptyProgramHint(
@@ -354,7 +360,7 @@ function ProgramHomeCard({
             const templateKey = template.id || `template-${index}`;
             return (
               <ProgramTemplateCard
-                key={template.id}
+                key={templateKey}
                 template={template}
                 index={index}
                 isSuggested={index === suggestedTemplateIndex && !hasOngoing}
@@ -477,6 +483,8 @@ export function WorkoutHomeScreen({
   onDiscardOngoingWorkout,
   onStartWorkoutFromTemplate,
   onStartWorkout,
+  training,
+  onTogglePause,
 }: WorkoutHomeScreenProps) {
   const hasTemplates = Boolean(
     activeProgram && activeProgram.templates.length > 0
@@ -486,6 +494,16 @@ export function WorkoutHomeScreen({
     <Container {...PAGE_CONTAINER_PROPS}>
       <VStack gap={8}>
         <PageHeading icon={Dumbbell}>Treeni</PageHeading>
+
+        {training ? (
+          <TrainingPanel
+            summary={training}
+            panelBg={panelBg}
+            homeBorder={homeBorder}
+            secondaryTextFg={secondaryTextFg}
+            onTogglePause={onTogglePause}
+          />
+        ) : null}
 
         <AIWeeklyCheckIn onCheckInComplete={() => {}} />
 

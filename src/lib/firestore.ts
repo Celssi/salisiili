@@ -84,6 +84,15 @@ export const updateUserProfile = async (
   }
 };
 
+/** Saves the weeks marked as a break (sick or on holiday). */
+export const savePausedWeeks = async (userEmail: string, weeks: string[]) => {
+  await setDoc(
+    doc(db, COLLECTIONS.USERS, userEmail),
+    { pausedWeeks: weeks },
+    { merge: true }
+  );
+};
+
 export const updateUserAIData = async (
   userEmail: string,
   updates: Partial<

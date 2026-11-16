@@ -41,6 +41,8 @@ export interface User {
   currentWeight?: number;
   targetWeight?: number;
   lastAICheckIn?: Timestamp;
+  /** Mondays (YYYY-MM-DD) of weeks marked as a break; they never break the week chain. */
+  pausedWeeks?: string[];
 }
 
 export type ExerciseMeasurementType = 'weight' | 'duration' | 'reps';

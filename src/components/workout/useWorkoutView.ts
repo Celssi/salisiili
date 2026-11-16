@@ -2,6 +2,9 @@
 
 import { useDisclosure } from '@chakra-ui/react';
 import { toaster } from '@/components/ui/toaster-store';
+import { useTrainingHistory } from '@/components/workout/useTrainingHistory';
+import { useTrainingSummary } from '@/components/workout/useTrainingSummary';
+import { checkRecord, formatScore, progressionFor } from '@/lib/training';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useRef, useReducer, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -85,6 +88,13 @@ export function useWorkoutView({
     stats: weeklyStats,
     suggestedTemplateIndex,
   } = workoutData;
+  const history = useTrainingHistory(user?.email);
+  const training = useTrainingSummary({
+    email: user?.email,
+    history,
+    userProfile,
+    activeProgram,
+  });
   const [workoutSession, dispatchWorkoutSession] = useReducer(
     workoutSessionReducer,
     initialWorkoutSessionState
@@ -598,6 +608,12 @@ export function useWorkoutView({
 
     const exercise = currentWorkout.exercises[exerciseIndex];
     const set = exercise.sets[setIndex];
+    const record = checkRecord(
+      history.workouts,
+      currentWorkout,
+      exerciseIndex,
+      setIndex
+    );
 
     await updateSet(exerciseIndex, setIndex, {
       completed: true,
@@ -606,6 +622,15 @@ export function useWorkoutView({
 
     // Update exercise stats
     await updateExerciseStats(user!.email!, exercise.exerciseId, set.weight);
+
+    if (record) {
+      const estimated = record.type === 'weight' ? 'arvioitu maksimi ' : '';
+      toaster.create({
+        type: 'success',
+        title: 'Uusi ennätys! 🎉',
+        description: `${exercise.exercise.name}: ${estimated}${formatScore(record.score, record.type)} (aiempi ${formatScore(record.previous, record.type)})`,
+      });
+    }
 
     // Check if all sets in this exercise are now completed
     const updatedExercise = {
@@ -765,6 +790,7 @@ export function useWorkoutView({
       dispatchRest({ type: 'reset' });
 
       void loadWeeklyStats();
+      void history.reload();
 
       // Notify parent component that workout is finished (no more ongoing workout)
       if (onOngoingWorkoutStatusChange) {
@@ -1252,6 +1278,8 @@ export function useWorkoutView({
       onDiscardOngoingWorkout: discardOngoingWorkout,
       onStartWorkoutFromTemplate: startWorkoutFromTemplate,
       onStartWorkout: startWorkout,
+      training: training.summary,
+      onTogglePause: training.onTogglePause,
     },
     activeScreenProps: currentWorkout
       ? {
@@ -1283,6 +1311,16 @@ export function useWorkoutView({
             ongoingSubFg,
           },
           collapsedExercises,
+          progression: Object.fromEntries(
+            currentWorkout.exercises.flatMap(exercise => {
+              const progression = progressionFor(
+                history.workouts,
+                exercise,
+                currentWorkout.id
+              );
+              return progression ? [[exercise.exerciseId, progression]] : [];
+            })
+          ),
           onAddExercise: onOpen,
           onFinishWorkout: finishWorkout,
           onToggleExerciseCollapse: toggleExerciseCollapse,

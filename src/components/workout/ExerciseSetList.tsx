@@ -9,6 +9,7 @@ import {
   Button,
   IconButton,
   Flex,
+  Box,
 } from '@chakra-ui/react';
 import { m } from 'framer-motion';
 import { Check, X, Edit } from 'lucide-react';
@@ -27,8 +28,11 @@ import {
   showsWeightField,
 } from '@/lib/exerciseMeasurement';
 import { translateExerciseMeasurement } from '@/lib/i18n/exerciseMeasurement';
+import { meetsTarget, type ExerciseProgression } from '@/lib/training';
 
 interface ExerciseSetListProps {
+  /** Last session and the next small step, when the exercise has history. */
+  progression?: ExerciseProgression;
   workoutExercise: WorkoutExercise;
   exerciseIndex: number;
   homeBorder: string;
@@ -48,7 +52,38 @@ interface ExerciseSetListProps {
   onWeightDraftChange: (key: string, value: string) => void;
 }
 
+function ProgressionHint({
+  progression,
+  hits,
+  sets,
+  secondaryTextFg,
+}: {
+  progression: ExerciseProgression;
+  hits: number;
+  sets: number;
+  secondaryTextFg: string;
+}) {
+  return (
+    <Box w="full" px={1} fontSize="sm">
+      <Text color={secondaryTextFg}>Viime kerralla {progression.lastText}</Text>
+      <HStack justify="space-between" gap={2} flexWrap="wrap">
+        <Text fontWeight="medium">🎯 Kokeile: {progression.targetText}</Text>
+        {hits > 0 ? (
+          <Text
+            color="green.600"
+            _dark={{ color: 'green.300' }}
+            fontWeight="medium"
+          >
+            {hits}/{sets} tavoitteessa
+          </Text>
+        ) : null}
+      </HStack>
+    </Box>
+  );
+}
+
 export function ExerciseSetList({
+  progression,
   workoutExercise,
   exerciseIndex,
   homeBorder,
@@ -67,8 +102,24 @@ export function ExerciseSetList({
   const showWeight = showsWeightField(measurementType);
   const showDuration = showsDurationField(measurementType);
 
+  const hitTarget = (set: ExerciseSet) =>
+    Boolean(
+      progression &&
+      set.completed &&
+      meetsTarget(set, progression.target, measurementType)
+    );
+  const hits = workoutExercise.sets.filter(hitTarget).length;
+
   return (
     <VStack gap={{ base: 2, md: 2 }}>
+      {progression ? (
+        <ProgressionHint
+          progression={progression}
+          hits={hits}
+          sets={workoutExercise.sets.length}
+          secondaryTextFg={secondaryTextFg}
+        />
+      ) : null}
       {workoutExercise.sets.map((set, setIndex) => (
         <m.div
           key={set.id}
@@ -98,6 +149,15 @@ export function ExerciseSetList({
                       <Check size={10} />
                       Sarja {setIndex + 1}
                     </Badge>
+                    {hitTarget(set) ? (
+                      <Badge
+                        colorPalette="orange"
+                        size="sm"
+                        title="Tavoite saavutettu"
+                      >
+                        🎯 Tavoite
+                      </Badge>
+                    ) : null}
                     <Text fontSize="sm" fontWeight="medium" color={setMetaFg}>
                       {formatCompletedSet(
                         set.reps,

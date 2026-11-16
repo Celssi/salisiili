@@ -3,6 +3,7 @@ import type {
   ReplaceExerciseDialogState,
 } from '@/components/workout/workoutViewState';
 import type { Exercise, ExerciseSet, Workout, WorkoutProgram } from '@/types';
+import type { ExerciseProgression } from '@/lib/training';
 
 export type WorkoutDialogOpenState = {
   exercise: boolean;
@@ -97,6 +98,8 @@ export type WorkoutActiveScreenProps = {
   setEdit: WorkoutSetEditSession;
   theme: WorkoutActiveTheme;
   collapsedExercises: Set<string>;
+  /** Last session and next step per exercise id, when there is history. */
+  progression: Record<string, ExerciseProgression>;
   onAddExercise: () => void;
   onFinishWorkout: () => void;
   onToggleExerciseCollapse: (exerciseId: string) => void;

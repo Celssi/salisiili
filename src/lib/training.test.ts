@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Workout } from '@/types';
 import {
   checkRecord,
-  estimatedMax,
-  formatScore,
+  formatResult,
   progressionFor,
   lastSession,
   meetsTarget,
@@ -81,10 +80,16 @@ describe('weekChain', () => {
 });
 
 describe('records', () => {
-  it('estimates the one-rep max with Epley', () => {
-    expect(estimatedMax(100, 1)).toBe(100);
-    expect(estimatedMax(60, 10)).toBe(80);
-    expect(estimatedMax(0, 10)).toBe(0);
+  it('counts a heavier weight as a record', () => {
+    const events = recordEvents([
+      workout('a', day(10, 2), [[60, 8]]),
+      workout('b', day(10, 5), [[62.5, 5]]),
+    ]);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      result: { weight: 62.5, reps: 5 },
+      previous: { weight: 60, reps: 8 },
+    });
   });
 
   it('counts more reps at the same weight as a record', () => {
@@ -94,7 +99,27 @@ describe('records', () => {
       workout('c', day(10, 9), [[60, 9]]),
     ]);
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ reps: 10, score: 80, previous: 76 });
+    expect(events[0]).toMatchObject({
+      result: { weight: 60, reps: 10 },
+      previous: { weight: 60, reps: 8 },
+    });
+  });
+
+  it('does not count more reps with a lighter weight as a record', () => {
+    const events = recordEvents([
+      workout('a', day(10, 2), [[60, 8]]),
+      workout('b', day(10, 5), [[55, 12]]),
+    ]);
+    expect(events).toHaveLength(0);
+  });
+
+  it('ignores sets without a load', () => {
+    const events = recordEvents([
+      workout('a', day(10, 2), [[0, 8]]),
+      workout('b', day(10, 5), [[20, 8]]),
+      workout('c', day(10, 9), [[0, 12]]),
+    ]);
+    expect(events).toHaveLength(0);
   });
 });
 
@@ -173,14 +198,27 @@ describe('in-workout helpers', () => {
       [60, 10],
       [60, 8],
     ]);
-    expect(checkRecord(history, current, 0, 0)).toMatchObject({
-      score: 80,
-      previous: 76,
+    expect(checkRecord(history, current, 0, 0)).toEqual({
+      result: { weight: 60, reps: 10 },
+      previous: { weight: 60, reps: 8 },
+      type: 'weight',
     });
     // The second set no longer beats the first set of the same workout.
     expect(checkRecord(history, current, 0, 1)).toBe(null);
     // Without history there is nothing to beat.
     expect(checkRecord([], current, 0, 0)).toBe(null);
+  });
+
+  it('does not flag a lighter set with more reps', () => {
+    const history = [workout('a', day(10, 2), [[60, 8]])];
+    const current = workout('now', day(10, 9), [
+      [55, 12],
+      [62.5, 3],
+    ]);
+    expect(checkRecord(history, current, 0, 0)).toBe(null);
+    expect(checkRecord(history, current, 0, 1)).toMatchObject({
+      result: { weight: 62.5, reps: 3 },
+    });
   });
 
   it('describes the last session and the next step', () => {
@@ -197,6 +235,9 @@ describe('in-workout helpers', () => {
       lastText: '8, 9, 8 @ 60 kg',
       targetText: '9 × 60 kg',
     });
-    expect(formatScore(82.5, 'weight')).toBe('82,5 kg');
+    expect(formatResult({ weight: 82.5, reps: 5 }, 'weight')).toBe(
+      '82,5 kg × 5'
+    );
+    expect(formatResult({ weight: 45, reps: 0 }, 'duration')).toBe('45 s');
   });
 });

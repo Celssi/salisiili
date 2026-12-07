@@ -1,7 +1,7 @@
 /**
  * Gym-friendly game elements, computed from the workout history:
  * a weekly goal with a week chain (rest days and pause weeks never break it),
- * personal records by estimated one-rep max, small progression targets per
+ * personal records by actual weight and reps, small progression targets per
  * exercise, lifted tonnage as fun comparisons, and a muscle balance badge.
  */
 import { getExerciseMeasurementType } from './exerciseMeasurement';
@@ -78,24 +78,34 @@ export function weekChain(
 
 // ----- Records -----
 
-/** Estimated one-rep max (Epley), rounded to 0.5 kg. */
-export function estimatedMax(weight: number, reps: number): number {
-  if (weight <= 0) return 0;
-  const value = reps <= 1 ? weight : weight * (1 + reps / 30);
-  return Math.round(value * 2) / 2;
+/** The actual result of a set: kilos or seconds in `weight`, and reps. */
+export type SetResult = { weight: number; reps: number };
+
+const resultOf = (set: { weight: number; reps: number }): SetResult => ({
+  weight: set.weight || 0,
+  reps: set.reps || 0,
+});
+
+/** A set without a result (no load, hold or reps) is not counted. */
+function hasResult(result: SetResult, type: ExerciseMeasurementType): boolean {
+  if (type === 'reps') return result.reps > 0;
+  return result.weight > 0;
 }
 
 /**
- * Comparable score of a set: estimated max for weights, seconds for holds,
- * reps for bodyweight exercises.
+ * Whether a set beats the best so far, using actual numbers only:
+ * heavier wins for weights and more reps at the same weight also counts,
+ * longer wins for holds, and more reps wins for bodyweight exercises.
  */
-export function setScore(
-  set: { weight: number; reps: number },
+export function beatsResult(
+  result: SetResult,
+  best: SetResult,
   type: ExerciseMeasurementType
-): number {
-  if (type === 'weight') return estimatedMax(set.weight, set.reps);
-  if (type === 'duration') return set.weight;
-  return set.reps;
+): boolean {
+  if (type === 'duration') return result.weight > best.weight;
+  if (type === 'reps') return result.reps > best.reps;
+  if (result.weight !== best.weight) return result.weight > best.weight;
+  return result.reps > best.reps;
 }
 
 export type RecordEvent = {
@@ -103,10 +113,8 @@ export type RecordEvent = {
   exerciseName: string;
   type: ExerciseMeasurementType;
   millis: number;
-  weight: number;
-  reps: number;
-  score: number;
-  previous: number;
+  result: SetResult;
+  previous: SetResult;
 };
 
 /**
@@ -117,31 +125,30 @@ export function recordEvents(workouts: Workout[]): RecordEvent[] {
   const ordered = completed(workouts).sort(
     (left, right) => workoutMillis(left) - workoutMillis(right)
   );
-  const best = new Map<string, number>();
+  const best = new Map<string, SetResult>();
   const events: RecordEvent[] = [];
   for (const workout of ordered) {
     for (const exercise of workout.exercises ?? []) {
       const type = getExerciseMeasurementType(exercise.exercise);
       for (const set of exercise.sets ?? []) {
         if (!set.completed) continue;
-        const score = setScore(set, type);
+        const result = resultOf(set);
+        if (!hasResult(result, type)) continue;
         const previous = best.get(exercise.exerciseId);
         if (previous === undefined) {
-          best.set(exercise.exerciseId, score);
+          best.set(exercise.exerciseId, result);
           continue;
         }
-        if (score > previous) {
+        if (beatsResult(result, previous, type)) {
           events.push({
             exerciseId: exercise.exerciseId,
             exerciseName: exercise.exercise?.name ?? exercise.exerciseId,
             type,
             millis: workoutMillis(workout),
-            weight: set.weight,
-            reps: set.reps,
-            score,
+            result,
             previous,
           });
-          best.set(exercise.exerciseId, score);
+          best.set(exercise.exerciseId, result);
         }
       }
     }
@@ -149,19 +156,20 @@ export function recordEvents(workouts: Workout[]): RecordEvent[] {
   return events;
 }
 
-/** Best score per exercise over the given workouts. */
-export function bestScores(workouts: Workout[]): Map<string, number> {
-  const best = new Map<string, number>();
+/** Best actual result per exercise over the given workouts. */
+export function bestResults(workouts: Workout[]): Map<string, SetResult> {
+  const best = new Map<string, SetResult>();
   for (const workout of completed(workouts)) {
     for (const exercise of workout.exercises ?? []) {
       const type = getExerciseMeasurementType(exercise.exercise);
       for (const set of exercise.sets ?? []) {
         if (!set.completed) continue;
-        const score = setScore(set, type);
-        best.set(
-          exercise.exerciseId,
-          Math.max(best.get(exercise.exerciseId) ?? 0, score)
-        );
+        const result = resultOf(set);
+        if (!hasResult(result, type)) continue;
+        const current = best.get(exercise.exerciseId);
+        if (!current || beatsResult(result, current, type)) {
+          best.set(exercise.exerciseId, result);
+        }
       }
     }
   }
@@ -313,8 +321,8 @@ export function muscleBalance(workouts: Workout[], now: Date): MuscleBalance {
 // ----- In-workout helpers -----
 
 export type RecordCheck = {
-  score: number;
-  previous: number;
+  result: SetResult;
+  previous: SetResult;
   type: ExerciseMeasurementType;
 };
 
@@ -335,26 +343,30 @@ export function checkRecord(
   const type = getExerciseMeasurementType(exercise.exercise);
   const earlier = history.filter(workout => workout.id !== current.id);
   // The first time an exercise is done there is nothing to celebrate yet.
-  const fromHistory = bestScores(earlier).get(exercise.exerciseId);
-  if (fromHistory === undefined || fromHistory <= 0) return null;
+  const fromHistory = bestResults(earlier).get(exercise.exerciseId);
+  if (fromHistory === undefined) return null;
   let previous = fromHistory;
   for (const [index, other] of exercise.sets.entries()) {
     if (index === setIndex || !other.completed) continue;
-    previous = Math.max(previous, setScore(other, type));
+    const otherResult = resultOf(other);
+    if (beatsResult(otherResult, previous, type)) previous = otherResult;
   }
-  const score = setScore(set, type);
-  return score > previous ? { score, previous, type } : null;
+  const result = resultOf(set);
+  return beatsResult(result, previous, type)
+    ? { result, previous, type }
+    : null;
 }
 
 const formatKg = (value: number) => `${String(value).replace('.', ',')} kg`;
 
-export function formatScore(
-  score: number,
+/** An actual result: "62,5 kg × 5", "45 s" or "12 toistoa". */
+export function formatResult(
+  result: SetResult,
   type: ExerciseMeasurementType
 ): string {
-  if (type === 'duration') return `${score} s`;
-  if (type === 'reps') return pluralFi(score, 'toisto', 'toistoa');
-  return formatKg(score);
+  if (type === 'duration') return `${result.weight} s`;
+  if (type === 'reps') return pluralFi(result.reps, 'toisto', 'toistoa');
+  return `${formatKg(result.weight)} × ${result.reps}`;
 }
 
 /** "3 × 8 @ 60 kg" or "8, 9, 8 @ 60 kg" for the last session. */

@@ -14,7 +14,7 @@ import { Award, Coffee, Link2, Scale, Trophy } from 'lucide-react';
 import { translateMuscleGroup } from '@/types';
 import { weeksLabel, workoutsLabel } from '@/lib/finnishPlural';
 import {
-  formatScore,
+  formatResult,
   type MuscleBalance,
   type RecordEvent,
   type WeekChain,
@@ -204,15 +204,14 @@ export function TrainingPanel({
               <VStack align="stretch" gap={1}>
                 {records.map(record => (
                   <HStack
-                    key={`${record.exerciseId}-${record.millis}-${record.score}`}
+                    key={`${record.exerciseId}-${record.millis}-${record.result.weight}-${record.result.reps}`}
                     justify="space-between"
                     gap={2}
                     fontSize="sm"
                   >
                     <Text truncate>🎉 {record.exerciseName}</Text>
                     <Text color={secondaryTextFg} flexShrink={0}>
-                      {formatScore(record.score, record.type)}
-                      {record.type === 'weight' ? ' (arvio)' : ''} ·{' '}
+                      {formatResult(record.result, record.type)} ·{' '}
                       {formatDay(record.millis)}
                     </Text>
                   </HStack>

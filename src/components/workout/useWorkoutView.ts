@@ -4,7 +4,7 @@ import { useDisclosure } from '@chakra-ui/react';
 import { toaster } from '@/components/ui/toaster-store';
 import { useTrainingHistory } from '@/components/workout/useTrainingHistory';
 import { useTrainingSummary } from '@/components/workout/useTrainingSummary';
-import { checkRecord, formatScore, progressionFor } from '@/lib/training';
+import { checkRecord, formatResult, progressionFor } from '@/lib/training';
 import { notificationService } from '@/lib/notificationService';
 import { useState, useEffect, useRef, useReducer, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -624,11 +624,10 @@ export function useWorkoutView({
     await updateExerciseStats(user!.email!, exercise.exerciseId, set.weight);
 
     if (record) {
-      const estimated = record.type === 'weight' ? 'arvioitu maksimi ' : '';
       toaster.create({
         type: 'success',
         title: 'Uusi ennätys! 🎉',
-        description: `${exercise.exercise.name}: ${estimated}${formatScore(record.score, record.type)} (aiempi ${formatScore(record.previous, record.type)})`,
+        description: `${exercise.exercise.name}: ${formatResult(record.result, record.type)} (aiempi ${formatResult(record.previous, record.type)})`,
       });
     }
 

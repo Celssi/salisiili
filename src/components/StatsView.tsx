@@ -381,6 +381,7 @@ interface PersonalRecordsListProps {
 }
 
 function PersonalRecordsList({ records }: PersonalRecordsListProps) {
+  const mutedFg = useColorModeValue('gray.600', 'gray.300');
   return (
     <Card.Root>
       <Card.Header>
@@ -402,11 +403,11 @@ function PersonalRecordsList({ records }: PersonalRecordsListProps) {
                     <Text fontSize="2xl" fontWeight="bold" color="green.500">
                       {stat.maxWeight}
                     </Text>
-                    <Text fontSize="sm" color="gray.600">
+                    <Text fontSize="sm" color={mutedFg}>
                       kg
                     </Text>
                   </HStack>
-                  <Text fontSize="xs" color="gray.600">
+                  <Text fontSize="xs" color={mutedFg}>
                     {format(stat.lastWorkoutDate.toDate(), 'dd.MM.yyyy', {
                       locale: fi,
                     })}
@@ -427,6 +428,8 @@ interface VolumeStatsProps {
 }
 
 function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
+  const mutedFg = useColorModeValue('gray.600', 'gray.300');
+
   if (monthlyStats.length === 0) return null;
 
   return (
@@ -451,29 +454,29 @@ function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
 
                   <SimpleGrid columns={2} gap={2} fontSize="sm">
                     <VStack align="start" gap={1}>
-                      <Text color="gray.600">Treenit</Text>
+                      <Text color={mutedFg}>Treenit</Text>
                       <Text fontWeight="bold" fontSize="lg">
                         {monthStat.workoutCount}
                       </Text>
                     </VStack>
 
                     <VStack align="start" gap={1}>
-                      <Text color="gray.600">Volyymi</Text>
+                      <Text color={mutedFg}>Volyymi</Text>
                       <Text fontWeight="bold" fontSize="lg">
                         {Math.round(monthStat.totalVolume / 1000)}k
                       </Text>
-                      <Text fontSize="xs" color="gray.600">
+                      <Text fontSize="xs" color={mutedFg}>
                         kg
                       </Text>
                     </VStack>
 
                     {monthStat.avgDuration > 0 && (
                       <VStack align="start" gap={1}>
-                        <Text color="gray.600">Keskim. kesto</Text>
+                        <Text color={mutedFg}>Keskim. kesto</Text>
                         <Text fontWeight="bold" fontSize="lg">
                           {monthStat.avgDuration}
                         </Text>
-                        <Text fontSize="xs" color="gray.600">
+                        <Text fontSize="xs" color={mutedFg}>
                           min
                         </Text>
                       </VStack>
@@ -488,7 +491,7 @@ function VolumeStats({ monthlyStats, selectedYear }: VolumeStatsProps) {
                   >
                     <ProgressBar />
                   </ProgressRoot>
-                  <Text fontSize="xs" color="gray.600" textAlign="center">
+                  <Text fontSize="xs" color={mutedFg} textAlign="center">
                     {monthStat.workoutCount > 0
                       ? `${workoutsLabel(Math.round((monthStat.workoutCount / 4.3) * 10) / 10)}/viikko`
                       : 'Ei treenejä'}
@@ -684,6 +687,8 @@ function RecentWorkoutsList({
   workouts,
   onDeleteWorkout,
 }: RecentWorkoutsListProps) {
+  const mutedFg = useColorModeValue('gray.600', 'gray.300');
+
   return (
     <Card.Root>
       <Card.Header>
@@ -704,7 +709,7 @@ function RecentWorkoutsList({
                         locale: fi,
                       })}
                     </Text>
-                    <HStack gap={4} fontSize="xs" color="gray.600">
+                    <HStack gap={4} fontSize="xs" color={mutedFg}>
                       <Text>{exercisesLabel(workout.exercises.length)}</Text>
                       {workout.duration && <Text>{workout.duration} min</Text>}
                     </HStack>
@@ -732,7 +737,7 @@ function RecentWorkoutsList({
                         <Trash2 size={16} aria-hidden />
                       </IconButton>
                     </HStack>
-                    <Text fontSize="xs" color="gray.600">
+                    <Text fontSize="xs" color={mutedFg}>
                       {setsLabel(
                         workout.exercises.reduce(
                           (total, ex) =>
@@ -772,6 +777,7 @@ export default function StatsView() {
     onClose: onDeleteClose,
   } = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const mutedFg = useColorModeValue('gray.600', 'gray.300');
 
   useEffect(() => {
     notificationService.init(toaster);
@@ -940,10 +946,10 @@ export default function StatsView() {
           <Card.Root textAlign="center" p={8}>
             <Card.Body>
               <VStack gap={4}>
-                <Text fontSize="lg" color="gray.600">
+                <Text fontSize="lg" color={mutedFg}>
                   Ei tilastoja saatavilla
                 </Text>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color={mutedFg}>
                   Suorita muutama treeni nähdäksesi tilastot täällä
                 </Text>
               </VStack>
@@ -1021,7 +1027,7 @@ export default function StatsView() {
         Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
         peruuttaa.
         {workoutToDelete && (
-          <Text mt={2} fontSize="sm" color="gray.600">
+          <Text mt={2} fontSize="sm" color={mutedFg}>
             Treeni: {exercisesLabel(workoutToDelete.exercises.length)},{' '}
             {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
               locale: fi,

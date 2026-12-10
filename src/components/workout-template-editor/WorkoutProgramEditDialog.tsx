@@ -33,6 +33,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { Edit, Plus, Trash2, Save, X, Dumbbell } from 'lucide-react';
 import { WorkoutProgram } from '@/types';
 import { TemplateExercisesList } from '@/components/workout-template-editor/TemplateExerciseEditor';
@@ -61,6 +62,8 @@ export function WorkoutProgramEditDialog({
   onCancel,
   onDeleteTemplate,
 }: WorkoutProgramEditDialogProps) {
+  const emptyStateFg = useColorModeValue('gray.600', 'gray.300');
+
   return (
     <DialogRoot
       open={open}
@@ -250,7 +253,7 @@ export function WorkoutProgramEditDialog({
                 </AccordionRoot>
 
                 {editedProgram.templates.length === 0 && (
-                  <Text color="gray.600" textAlign="center" py={8}>
+                  <Text color={emptyStateFg} textAlign="center" py={8}>
                     Ei malleja. Lisää ensimmäinen malli ylläolevasta napista.
                   </Text>
                 )}

@@ -678,7 +678,7 @@ export default function CalendarView() {
         Haluatko varmasti poistaa tämän treenin? Tätä toimintoa ei voi
         peruuttaa.
         {workoutToDelete && (
-          <Text mt={2} fontSize="sm" color="gray.600">
+          <Text mt={2} fontSize="sm" color={mutedFg}>
             Treeni: {exercisesLabel(workoutToDelete.exercises.length)},{' '}
             {format(workoutToDelete.date.toDate(), 'dd.MM.yyyy HH:mm', {
               locale: fi,

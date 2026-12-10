@@ -162,7 +162,7 @@ export function ExerciseProgressChart({
             </Box>
           </VStack>
         ) : (
-          <Text color="gray.600">
+          <Text color={chartEmptySubColor}>
             Ei kehitystietoja saatavilla valitulle liikkeelle
           </Text>
         )}

@@ -2,6 +2,7 @@
 
 import { AspectRatio, Box, Flex, Icon, Text } from '@chakra-ui/react';
 import { Play } from 'lucide-react';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { getExerciseVideoSource } from '@/lib/youtube';
 
 const YOUTUBE_EMBED_SANDBOX =
@@ -19,6 +20,7 @@ export function ExerciseVideoEmbed({
   emptyLabel = 'Video tulossa pian',
 }: ExerciseVideoEmbedProps) {
   const source = getExerciseVideoSource(videoUrl);
+  const emptyStateFg = useColorModeValue('gray.600', 'gray.300');
 
   return (
     <AspectRatio ratio={16 / 9}>
@@ -54,7 +56,7 @@ export function ExerciseVideoEmbed({
             align="center"
             justify="center"
             direction="column"
-            color="gray.600"
+            color={emptyStateFg}
             h="100%"
           >
             <Icon as={Play} boxSize={12} mb={2} />

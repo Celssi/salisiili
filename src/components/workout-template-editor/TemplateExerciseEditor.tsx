@@ -16,6 +16,7 @@ import {
   NumberInputField,
 } from '@/components/ui/number-input';
 import { Field } from '@/components/ui/field';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { Trash2, Plus } from 'lucide-react';
 import { DEFAULT_EXERCISES } from '@/types';
 import {
@@ -121,6 +122,7 @@ function TemplateExerciseEditor({
   const showReps = showsRepsField(measurementType);
   const showWeight = showsWeightField(measurementType);
   const showDuration = showsDurationField(measurementType);
+  const columnHeaderFg = useColorModeValue('gray.600', 'gray.300');
 
   return (
     <Card.Root width="100%" size="sm">
@@ -148,7 +150,7 @@ function TemplateExerciseEditor({
               px={2}
               fontSize="sm"
               fontWeight="semibold"
-              color="gray.600"
+              color={columnHeaderFg}
             >
               <Box flex="1" textAlign="center">
                 {translateExerciseMeasurement('setsLabel')}
@@ -252,6 +254,8 @@ export function TemplateExercisesList({
   onRemoveExercise,
   onAddExercise,
 }: TemplateExercisesListProps) {
+  const emptyStateFg = useColorModeValue('gray.600', 'gray.300');
+
   return (
     <Box>
       <HStack mb={3}>
@@ -278,7 +282,7 @@ export function TemplateExercisesList({
         ))}
 
         {exercises.length === 0 && (
-          <Text color="gray.600" fontSize="sm" textAlign="center" py={4}>
+          <Text color={emptyStateFg} fontSize="sm" textAlign="center" py={4}>
             Ei liikkeitä. Lisää liike ylläolevasta napista.
           </Text>
         )}

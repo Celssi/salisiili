@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
 import { toaster } from '@/components/ui/toaster-store';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { notificationService } from '@/lib/notificationService';
 import { BRAND_THEME_COLOR } from '@/lib/brand';
 import { useEffect, useReducer, useState } from 'react';
@@ -122,6 +123,7 @@ export default function AIWorkoutBuilder({
 }: AIWorkoutBuilderProps) {
   const { user } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
+  const introTextFg = useColorModeValue('gray.600', 'gray.300');
   const [{ step, userGoals }, dispatch] = useReducer(
     builderReducer,
     initialBuilderState
@@ -207,7 +209,7 @@ export default function AIWorkoutBuilder({
         </Card.Header>
         <Card.Body>
           <VStack gap={4}>
-            <Text color="gray.600" textAlign="center" px={2}>
+            <Text color={introTextFg} textAlign="center" px={2}>
               Anna tekoälyn luoda sinulle henkilökohtainen harjoitusohjelma
               tavoitteidesi perusteella.
             </Text>

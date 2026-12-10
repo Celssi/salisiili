@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@chakra-ui/react';
 import { Clock, Weight, Trash2 } from 'lucide-react';
+import { useColorModeValue } from '@/components/ui/color-mode';
 import { Workout, translateMuscleGroup } from '@/types';
 import {
   formatLoadValue,
@@ -62,6 +63,8 @@ export function WorkoutDayDialog({
   selectedWorkouts,
   onDeleteWorkout,
 }: WorkoutDayDialogProps) {
+  const mutedFg = useColorModeValue('gray.600', 'gray.300');
+
   return (
     <DialogRoot
       open={open}
@@ -104,7 +107,7 @@ export function WorkoutDayDialog({
                       </HStack>
                     </HStack>
 
-                    <HStack gap={4} fontSize="sm" color="gray.600">
+                    <HStack gap={4} fontSize="sm" color={mutedFg}>
                       <HStack>
                         <Clock size={14} />
                         <Text>
@@ -154,7 +157,7 @@ export function WorkoutDayDialog({
                                   </Text>
                                   <Text
                                     fontSize="xs"
-                                    color="gray.600"
+                                    color={mutedFg}
                                     flexShrink={0}
                                   >
                                     {completedSets}/{totalSets} sarjaa
@@ -212,7 +215,7 @@ export function WorkoutDayDialog({
                                 {exercise.notes && (
                                   <Text
                                     fontSize="xs"
-                                    color="gray.600"
+                                    color={mutedFg}
                                     fontStyle="italic"
                                   >
                                     💭 {exercise.notes}

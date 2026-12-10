@@ -63,6 +63,7 @@ export default function AppHeader({
   );
   const borderColor = useColorModeValue('gray.200', 'gray.700');
   const drawerDividerColor = useColorModeValue('gray.200', 'gray.600');
+  const drawerMutedFg = useColorModeValue('gray.600', 'gray.300');
   const { open, onOpen, onClose } = useDisclosure();
   const isMobile = useBreakpointValue({ base: true, md: false });
   const iconSize = useBreakpointValue({ base: 24, md: 20 });
@@ -218,7 +219,7 @@ export default function AppHeader({
                   <Text fontSize="sm" fontWeight="medium">
                     {user?.displayName || 'Käyttäjä'}
                   </Text>
-                  <Text fontSize="xs" color="gray.600">
+                  <Text fontSize="xs" color={drawerMutedFg}>
                     {user?.email}
                   </Text>
                 </VStack>
@@ -230,7 +231,7 @@ export default function AppHeader({
               <Text
                 fontSize="sm"
                 fontWeight="semibold"
-                color="gray.600"
+                color={drawerMutedFg}
                 textTransform="uppercase"
               >
                 Navigointi
@@ -262,7 +263,7 @@ export default function AppHeader({
               )}
 
               <HStack w="full" justify="space-between" align="center" pt={2}>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color={drawerMutedFg}>
                   Ulkoasu
                 </Text>
                 <ColorModeButton />

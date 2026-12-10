@@ -67,6 +67,8 @@ export function WorkoutActiveScreen({
           formatTime={formatTime}
           formatWorkoutDuration={formatWorkoutDuration}
           onStopRest={rest.onStop}
+          onAdjustRest={rest.onAdjust}
+          adjustStepSeconds={rest.stepSeconds}
         />
 
         <VStack gap={{ base: 8, md: 10 }} align="stretch">

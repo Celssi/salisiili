@@ -1,7 +1,7 @@
 'use client';
 
 import { HStack, Text, Box, IconButton } from '@chakra-ui/react';
-import { X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 
 interface RestTimerProps {
   isResting: boolean;
@@ -10,6 +10,9 @@ interface RestTimerProps {
   formatTime: (seconds: number) => string;
   formatWorkoutDuration: (totalSeconds: number) => string;
   onStopRest: () => void;
+  /** Adjust the rest length of this workout by one step, in seconds. */
+  onAdjustRest: (deltaSeconds: number) => void;
+  adjustStepSeconds: number;
 }
 
 export function RestTimer({
@@ -19,6 +22,8 @@ export function RestTimer({
   formatTime,
   formatWorkoutDuration,
   onStopRest,
+  onAdjustRest,
+  adjustStepSeconds,
 }: RestTimerProps) {
   return (
     <HStack
@@ -45,6 +50,34 @@ export function RestTimer({
           align="center"
         >
           <Text lineHeight={1}>💤 {formatTime(restTimer)}</Text>
+          <IconButton
+            aria-label={`Lyhennä lepoa ${adjustStepSeconds} sekunnilla`}
+            onClick={() => onAdjustRest(-adjustStepSeconds)}
+            size="xs"
+            variant="ghost"
+            color="white"
+            _hover={{ bg: 'whiteAlpha.300' }}
+            borderRadius="full"
+            minW="44px"
+            minH="44px"
+            p={0}
+          >
+            <Minus size={18} aria-hidden />
+          </IconButton>
+          <IconButton
+            aria-label={`Pidentää lepoa ${adjustStepSeconds} sekunnilla`}
+            onClick={() => onAdjustRest(adjustStepSeconds)}
+            size="xs"
+            variant="ghost"
+            color="white"
+            _hover={{ bg: 'whiteAlpha.300' }}
+            borderRadius="full"
+            minW="44px"
+            minH="44px"
+            p={0}
+          >
+            <Plus size={18} aria-hidden />
+          </IconButton>
           <IconButton
             aria-label="Pysäytä palautumisajastin"
             onClick={onStopRest}

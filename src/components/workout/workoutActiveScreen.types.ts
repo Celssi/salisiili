@@ -17,6 +17,10 @@ export type WorkoutRestSession = {
   seconds: number;
   elapsed: number;
   onStop: () => void;
+  /** Change the rest length for this workout by a step (in seconds). */
+  onAdjust: (deltaSeconds: number) => void;
+  /** Step size for +/- adjustments, in seconds. */
+  stepSeconds: number;
 };
 
 export type WorkoutSetEditSession = {

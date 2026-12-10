@@ -63,6 +63,12 @@ import {
   workoutSessionReducer,
   workoutUiReducer,
 } from '@/components/workout/workoutViewState';
+import {
+  DEFAULT_REST_SECONDS,
+  REST_ADJUST_STEP_SECONDS,
+  findTemplateRestSeconds,
+  restSecondsAfterSet,
+} from '@/lib/restTime';
 
 const DEFAULT_EXERCISES_BY_ID = new Map(
   DEFAULT_EXERCISES.map(exercise => [exercise.id, exercise])
@@ -106,10 +112,12 @@ export function useWorkoutView({
     collapsedExercises,
     exerciseVideoData,
   } = workoutSession;
-  const [{ seconds: restTimer, isResting }, dispatchRest] = useReducer(
-    restTimerReducer,
-    { seconds: 0, isResting: false }
-  );
+  const [{ seconds: restTimer, isResting, restDuration }, dispatchRest] =
+    useReducer(restTimerReducer, {
+      seconds: 0,
+      isResting: false,
+      restDuration: DEFAULT_REST_SECONDS,
+    });
   const [workoutUi, dispatchWorkoutUi] = useReducer(
     workoutUiReducer,
     initialWorkoutUiState
@@ -306,6 +314,31 @@ export function useWorkoutView({
       }
     };
   }, [isResting, restTimer]);
+
+  // Adopt the program's rest time when a workout starts or resumes.
+  // Mid-workout +/- changes stay local: they are never written back to
+  // template.restTime.
+  const adoptedWorkoutIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!currentWorkout?.templateId || !activeProgram) return;
+    if (adoptedWorkoutIdRef.current === currentWorkout.id) return;
+    adoptedWorkoutIdRef.current = currentWorkout.id;
+
+    const templateRest = findTemplateRestSeconds(
+      activeProgram.templates,
+      currentWorkout.templateId
+    );
+    dispatchRest({
+      type: 'setRestDuration',
+      seconds:
+        restSecondsAfterSet({ restTime: templateRest, isLastSet: false }) ??
+        DEFAULT_REST_SECONDS,
+    });
+  }, [currentWorkout, activeProgram]);
+
+  const handleRestAdjust = (deltaSeconds: number) => {
+    dispatchRest({ type: 'adjust', deltaSeconds });
+  };
 
   useEffect(() => {
     if (!currentWorkout) return;
@@ -648,7 +681,16 @@ export function useWorkoutView({
       );
     }
 
-    dispatchRest({ type: 'start', seconds: 90 });
+    // Rest with the program's rest time; no rest after the last set of a
+    // movement, and manual adjustments apply to the next rests.
+    const isLastSet = updatedExercise.sets.every(s => s.completed);
+    const restSeconds = restSecondsAfterSet({
+      restTime: restDuration,
+      isLastSet,
+    });
+    if (restSeconds !== null) {
+      dispatchRest({ type: 'start', seconds: restSeconds });
+    }
 
     notificationService.setCompleted(
       formatCompletedSet(
@@ -1288,6 +1330,8 @@ export function useWorkoutView({
             seconds: restTimer,
             elapsed: workoutElapsedTime,
             onStop: () => dispatchRest({ type: 'stop' }),
+            onAdjust: handleRestAdjust,
+            stepSeconds: REST_ADJUST_STEP_SECONDS,
           },
           setEdit: {
             modes: editModePerSet,

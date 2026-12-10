@@ -1,11 +1,19 @@
+import { adjustRestSeconds } from '@/lib/restTime';
 import type { ExerciseSet, Workout, WorkoutExercise } from '@/types';
 
-export type RestTimerState = { seconds: number; isResting: boolean };
+export type RestTimerState = {
+  seconds: number;
+  isResting: boolean;
+  /** Rest length used for the next rests of this workout. */
+  restDuration: number;
+};
 
 export type RestTimerAction =
   | { type: 'start'; seconds: number }
+  | { type: 'setRestDuration'; seconds: number }
   | { type: 'tick' }
   | { type: 'stop' }
+  | { type: 'adjust'; deltaSeconds: number }
   | { type: 'reset' };
 
 export function restTimerReducer(
@@ -14,16 +22,38 @@ export function restTimerReducer(
 ): RestTimerState {
   switch (action.type) {
     case 'start':
-      return { seconds: action.seconds, isResting: true };
+      return {
+        seconds: action.seconds,
+        isResting: true,
+        restDuration: action.seconds,
+      };
+    case 'setRestDuration':
+      return { ...state, restDuration: action.seconds };
     case 'tick':
       if (state.seconds <= 1) {
-        return { seconds: 0, isResting: false };
+        return { ...state, seconds: 0, isResting: false };
       }
       return { ...state, seconds: state.seconds - 1 };
     case 'stop':
       return { ...state, isResting: false };
+    case 'adjust': {
+      const restDuration = adjustRestSeconds(
+        state.restDuration,
+        action.deltaSeconds
+      );
+      return {
+        ...state,
+        restDuration,
+        // The new value replaces the remaining time of a running timer.
+        seconds: state.isResting ? restDuration : state.seconds,
+      };
+    }
     case 'reset':
-      return { seconds: 0, isResting: false };
+      return {
+        seconds: 0,
+        isResting: false,
+        restDuration: state.restDuration,
+      };
     default:
       return state;
   }

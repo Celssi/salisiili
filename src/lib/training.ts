@@ -369,21 +369,26 @@ export function formatResult(
   return `${formatKg(result.weight)} × ${result.reps}`;
 }
 
-/** "3 × 8 @ 60 kg" or "8, 9, 8 @ 60 kg" for the last session. */
+/**
+ * Each set of the last session with its own result, comma-separated:
+ * "80 kg × 8, 90 kg × 6, 100 kg × 4" for weights, "45 s, 40 s" for holds
+ * and "8 toistoa, 6 toistoa" for reps-only exercises.
+ */
 export function formatSession(
-  last: LastSession,
+  last: Pick<LastSession, 'sets'>,
   type: ExerciseMeasurementType
 ): string {
-  const reps = last.sets.map(set => set.reps);
-  const weight = Math.max(...last.sets.map(set => set.weight));
-  const sameReps = reps.every(value => value === reps[0]);
   if (type === 'duration') {
     return last.sets.map(set => `${set.weight} s`).join(', ');
   }
-  const repsText = sameReps ? `${reps.length} × ${reps[0]}` : reps.join(', ');
-  return type === 'reps'
-    ? `${repsText} toistoa`
-    : `${repsText} @ ${formatKg(weight)}`;
+  if (type === 'reps') {
+    return last.sets
+      .map(set => pluralFi(set.reps, 'toisto', 'toistoa'))
+      .join(', ');
+  }
+  return last.sets
+    .map(set => `${formatKg(set.weight)} × ${set.reps}`)
+    .join(', ');
 }
 
 export function formatTarget(

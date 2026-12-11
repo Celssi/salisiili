@@ -3,6 +3,7 @@ import type { Workout } from '@/types';
 import {
   checkRecord,
   formatResult,
+  formatSession,
   progressionFor,
   lastSession,
   meetsTarget,
@@ -158,6 +159,58 @@ describe('progression targets', () => {
   });
 });
 
+describe('formatSession', () => {
+  const session = (sets: [number, number][]) => ({
+    millis: 0,
+    sets: sets.map(([weight, reps]) => ({ weight, reps })),
+  });
+
+  it('shows every set of a weight exercise with its own weight', () => {
+    expect(
+      formatSession(
+        session([
+          [80, 8],
+          [90, 6],
+          [100, 4],
+        ]),
+        'weight'
+      )
+    ).toBe('80 kg × 8, 90 kg × 6, 100 kg × 4');
+  });
+
+  it('keeps decimal weights comma-separated', () => {
+    expect(formatSession(session([[62.5, 5]]), 'weight')).toBe('62,5 kg × 5');
+  });
+
+  it('shows one set per set for holds without a kg mark', () => {
+    expect(
+      formatSession(
+        session([
+          [45, 0],
+          [40, 0],
+        ]),
+        'duration'
+      )
+    ).toBe('45 s, 40 s');
+  });
+
+  it('shows reps-only sets without a kg mark', () => {
+    expect(
+      formatSession(
+        session([
+          [0, 8],
+          [0, 6],
+        ]),
+        'reps'
+      )
+    ).toBe('8 toistoa, 6 toistoa');
+  });
+
+  it('uses the singular toisto for a single rep', () => {
+    expect(formatSession(session([[0, 1]]), 'reps')).toBe('1 toisto');
+  });
+});
+
 describe('tonnage', () => {
   it('sums weight times reps and finds a comparison', () => {
     const workouts = [
@@ -232,7 +285,7 @@ describe('in-workout helpers', () => {
     const current = workout('now', day(10, 9), [[60, 8]]);
     const progression = progressionFor(history, current.exercises[0]!, 'now');
     expect(progression).toMatchObject({
-      lastText: '8, 9, 8 @ 60 kg',
+      lastText: '60 kg × 8, 60 kg × 9, 60 kg × 8',
       targetText: '9 × 60 kg',
     });
     expect(formatResult({ weight: 82.5, reps: 5 }, 'weight')).toBe(

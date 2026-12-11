@@ -20,6 +20,7 @@ import { Separator } from '@chakra-ui/react';
 import { Clock, Weight, Trash2 } from 'lucide-react';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { Workout, translateMuscleGroup } from '@/types';
+import type { ExerciseMeasurementType } from '@/types';
 import {
   formatLoadValue,
   getExerciseMeasurementType,
@@ -28,6 +29,7 @@ import { translateExerciseMeasurement } from '@/lib/i18n/exerciseMeasurement';
 import { format } from 'date-fns';
 import { fi } from 'date-fns/locale';
 import { exercisesLabel } from '@/lib/finnishPlural';
+import { formatSession } from '@/lib/training';
 
 function summarizeExerciseSets(exercise: Workout['exercises'][number]) {
   let completedSets = 0;
@@ -46,6 +48,17 @@ function summarizeExerciseSets(exercise: Workout['exercises'][number]) {
     maxWeight,
     totalReps,
   };
+}
+
+/** "80 kg × 8, 90 kg × 6, 100 kg × 4"-style per-set line, null without sets. */
+function formatCompletedSets(
+  exercise: Workout['exercises'][number],
+  measurementType: ExerciseMeasurementType
+) {
+  const sets = exercise.sets
+    .filter(set => set.completed)
+    .map(set => ({ reps: set.reps || 0, weight: set.weight }));
+  return sets.length > 0 ? formatSession({ sets }, measurementType) : null;
 }
 
 export interface WorkoutDayDialogProps {
@@ -135,6 +148,10 @@ export function WorkoutDayDialog({
                         const measurementType = getExerciseMeasurementType(
                           exercise.exercise
                         );
+                        const sessionText = formatCompletedSets(
+                          exercise,
+                          measurementType
+                        );
 
                         return (
                           <Card.Root
@@ -211,6 +228,12 @@ export function WorkoutDayDialog({
                                     </HStack>
                                   )}
                                 </HStack>
+
+                                {sessionText && (
+                                  <Text fontSize="xs" color={mutedFg}>
+                                    {sessionText}
+                                  </Text>
+                                )}
 
                                 {exercise.notes && (
                                   <Text

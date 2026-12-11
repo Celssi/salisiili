@@ -26,12 +26,20 @@ import { Workout, DEFAULT_EXERCISES } from '@/types';
 import { format } from 'date-fns';
 import { fi } from 'date-fns/locale';
 import { exercisesLabel, setsLabel } from '@/lib/finnishPlural';
+import { getExerciseMeasurementType } from '@/lib/exerciseMeasurement';
+import { formatSession } from '@/lib/training';
 
 const MAX_WORKOUTS = 100;
 
 function getExerciseName(exerciseId: string): string {
   const exercise = DEFAULT_EXERCISES.find(ex => ex.id === exerciseId);
   return exercise?.name || exerciseId;
+}
+
+function getExerciseNameForWorkout(
+  exercise: Workout['exercises'][number]
+): string {
+  return exercise.exercise?.name ?? getExerciseName(exercise.exerciseId);
 }
 
 export default function HistoriaView() {
@@ -217,16 +225,34 @@ export default function HistoriaView() {
                         borderColor={expandedSectionBorder}
                       >
                         <VStack gap={1} align="stretch">
-                          {workout.exercises.map(ex => (
-                            <Text
-                              key={ex.exerciseId}
-                              fontSize="xs"
-                              color={secondaryTextFg}
-                              lineClamp={1}
-                            >
-                              • {getExerciseName(ex.exerciseId)}
-                            </Text>
-                          ))}
+                          {workout.exercises.map(ex => {
+                            const completedSets = ex.sets
+                              .filter(set => set.completed)
+                              .map(set => ({
+                                reps: set.reps || 0,
+                                weight: set.weight,
+                              }));
+                            const sessionText = completedSets.length
+                              ? formatSession(
+                                  { sets: completedSets },
+                                  getExerciseMeasurementType(ex.exercise)
+                                )
+                              : null;
+                            return (
+                              <Box
+                                key={ex.exerciseId}
+                                fontSize="xs"
+                                color={secondaryTextFg}
+                              >
+                                <Text>• {getExerciseNameForWorkout(ex)}</Text>
+                                {sessionText && (
+                                  <Text pl={4} color={tertiaryTextFg}>
+                                    {sessionText}
+                                  </Text>
+                                )}
+                              </Box>
+                            );
+                          })}
                         </VStack>
                       </Box>
                     )}

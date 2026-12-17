@@ -7,7 +7,6 @@
  * Usage: node scripts/sync-firestore-rules.js
  *
  * Reads NEXT_PUBLIC_ALLOWED_EMAILS from .env or process.env.
- * Falls back to default emails if not set.
  */
 
 const fs = require('fs');
@@ -32,12 +31,14 @@ try {
 }
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
-const allowedEmails = allowedEmailsEnv
-  ? allowedEmailsEnv
-      .split(',')
-      .map(e => e.trim())
-      .filter(Boolean)
-  : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+const allowedEmails = (allowedEmailsEnv ?? '')
+  .split(',')
+  .map(e => e.trim())
+  .filter(Boolean);
+if (allowedEmails.length === 0) {
+  console.error('Set NEXT_PUBLIC_ALLOWED_EMAILS in .env or the environment');
+  process.exit(1);
+}
 
 const emailsList = allowedEmails.map(e => `        '${e}'`).join(',\n');
 

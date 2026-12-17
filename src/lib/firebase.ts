@@ -41,10 +41,8 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const db = getFirestore(app);
 
-const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
-export const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv.split(',').flatMap(e => {
-      const trimmed = e.trim();
-      return trimmed ? [trimmed] : [];
-    })
-  : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? '';
+export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(',').flatMap(email => {
+  const trimmed = email.trim();
+  return trimmed ? [trimmed] : [];
+});

@@ -8,8 +8,7 @@ service cloud.firestore {
     
     function isAllowedUser() {
       return request.auth.token.email in [
-        'lauri.mukkala.fi@gmail.com',
-        'henna.ahlqvist@gmail.com'
+        'you@example.com'
       ];
     }
     

@@ -8,6 +8,7 @@ import { useMotionSafeTransition, motionTransition } from '@/lib/motion';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
 import { usePWA } from '@/hooks/usePWA';
+import { ALLOWED_EMAILS } from '@/lib/firebase';
 import {
   getUserOngoingWorkout,
   repairOrphanedExerciseStats,
@@ -31,7 +32,6 @@ import HistoriaView from '@/components/HistoriaView';
  */
 const STATS_REPAIR = {
   key: 'salisiili-stats-repair-2026-11-10',
-  email: 'lauri.mukkala.fi@gmail.com',
   exerciseId: 'hauiskaanto-kasipainoilla',
 };
 
@@ -149,7 +149,8 @@ function HomeContent() {
   }, [user?.email]);
 
   useEffect(() => {
-    if (!isSignedIn || user?.email !== STATS_REPAIR.email) return;
+    if (!isSignedIn || !user?.email || !ALLOWED_EMAILS.includes(user.email))
+      return;
     try {
       if (localStorage.getItem(STATS_REPAIR.key)) return;
     } catch {

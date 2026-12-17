@@ -14,6 +14,7 @@ import {
   Timestamp,
   serverTimestamp,
   limit,
+  type DocumentData,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { User, Workout, UserExerciseStats, WorkoutProgram } from '@/types';
@@ -32,6 +33,33 @@ const COLLECTIONS = {
   EXERCISES: 'exercises',
   WORKOUT_PROGRAMS: 'workout_programs',
 } as const;
+
+/** Builds a Workout from a Firestore doc; optionally fills missing timestamps. */
+const workoutFromDoc = (
+  id: string,
+  data: DocumentData,
+  fillMissingTimestamps: boolean
+): Workout => {
+  if (fillMissingTimestamps) {
+    return {
+      id,
+      ...data,
+      date: data.date || Timestamp.now(),
+      createdAt: data.createdAt || Timestamp.now(),
+      updatedAt: data.updatedAt || Timestamp.now(),
+    } as Workout;
+  }
+  return { id, ...data } as Workout;
+};
+
+/** Builds a WorkoutProgram; missing createdAt/updatedAt become Timestamp.now(). */
+const programFromDoc = (id: string, data: DocumentData): WorkoutProgram =>
+  ({
+    id,
+    ...data,
+    createdAt: data.createdAt || Timestamp.now(),
+    updatedAt: data.updatedAt || Timestamp.now(),
+  }) as WorkoutProgram;
 
 // User operations
 export const createUser = async (userData: Omit<User, 'id' | 'createdAt'>) => {
@@ -167,7 +195,7 @@ const getUserWorkoutsOnce = async (userId: string): Promise<Workout[]> => {
     orderBy('date', 'desc')
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map(d => ({ id: d.id, ...d.data() }) as Workout);
+  return snapshot.docs.map(d => workoutFromDoc(d.id, d.data(), false));
 };
 
 /** Overwrite (or remove) one exercise_stats doc from the given history. */
@@ -330,7 +358,7 @@ const getWorkout = async (workoutId: string): Promise<Workout | null> => {
   const workoutSnap = await getDoc(workoutRef);
 
   if (workoutSnap.exists()) {
-    return { id: workoutSnap.id, ...workoutSnap.data() } as Workout;
+    return workoutFromDoc(workoutSnap.id, workoutSnap.data(), false);
   }
   return null;
 };
@@ -348,16 +376,8 @@ export const getUserWorkouts = (
 
   return onSnapshot(q, snapshot => {
     const workouts: Workout[] = [];
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      const workout = {
-        id: doc.id,
-        ...data,
-        date: data.date || Timestamp.now(),
-        createdAt: data.createdAt || Timestamp.now(),
-        updatedAt: data.updatedAt || Timestamp.now(),
-      } as Workout;
-      workouts.push(workout);
+    snapshot.forEach(docSnap => {
+      workouts.push(workoutFromDoc(docSnap.id, docSnap.data(), true));
     });
     callback(workouts);
   });
@@ -378,21 +398,7 @@ export const getUserWorkoutsByDateRange = async (
   );
 
   const snapshot = await getDocs(q);
-  const workouts: Workout[] = [];
-
-  snapshot.forEach(doc => {
-    const data = doc.data();
-    const workout = {
-      id: doc.id,
-      ...data,
-      date: data.date || Timestamp.now(),
-      createdAt: data.createdAt || Timestamp.now(),
-      updatedAt: data.updatedAt || Timestamp.now(),
-    } as Workout;
-    workouts.push(workout);
-  });
-
-  return workouts;
+  return snapshot.docs.map(d => workoutFromDoc(d.id, d.data(), true));
 };
 
 // Get ongoing (incomplete) workout for a user
@@ -414,16 +420,9 @@ export const getUserOngoingWorkout = async (
       return null;
     }
 
-    const doc = querySnapshot.docs[0];
-    const data = doc.data();
-
-    return {
-      id: doc.id,
-      ...data,
-      date: data.date || Timestamp.now(),
-      createdAt: data.createdAt || Timestamp.now(),
-      updatedAt: data.updatedAt || Timestamp.now(),
-    } as Workout;
+    const docSnap = querySnapshot.docs[0];
+    if (!docSnap) return null;
+    return workoutFromDoc(docSnap.id, docSnap.data(), true);
   } catch (error) {
     console.error('Error getting ongoing workout:', error);
     return null;
@@ -587,17 +586,9 @@ const subscribeToWorkout = (
   callback: (workout: Workout | null) => void
 ) => {
   const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
-  return onSnapshot(workoutRef, doc => {
-    if (doc.exists()) {
-      const data = doc.data();
-      const workout = {
-        id: doc.id,
-        ...data,
-        date: data.date || Timestamp.now(),
-        createdAt: data.createdAt || Timestamp.now(),
-        updatedAt: data.updatedAt || Timestamp.now(),
-      } as Workout;
-      callback(workout);
+  return onSnapshot(workoutRef, docSnap => {
+    if (docSnap.exists()) {
+      callback(workoutFromDoc(docSnap.id, docSnap.data(), true));
     } else {
       callback(null);
     }
@@ -643,20 +634,7 @@ export const getUserWorkoutPrograms = async (
   );
 
   const snapshot = await getDocs(q);
-  const programs: WorkoutProgram[] = [];
-
-  snapshot.forEach(doc => {
-    const data = doc.data();
-    const program = {
-      id: doc.id,
-      ...data,
-      createdAt: data.createdAt || Timestamp.now(),
-      updatedAt: data.updatedAt || Timestamp.now(),
-    } as WorkoutProgram;
-    programs.push(program);
-  });
-
-  return programs;
+  return snapshot.docs.map(d => programFromDoc(d.id, d.data()));
 };
 
 export const getActiveWorkoutProgram = async (
@@ -672,14 +650,9 @@ export const getActiveWorkoutProgram = async (
   const snapshot = await getDocs(q);
   if (snapshot.empty) return null;
 
-  const doc = snapshot.docs[0];
-  const data = doc.data();
-  return {
-    id: doc.id,
-    ...data,
-    createdAt: data.createdAt || Timestamp.now(),
-    updatedAt: data.updatedAt || Timestamp.now(),
-  } as WorkoutProgram;
+  const docSnap = snapshot.docs[0];
+  if (!docSnap) return null;
+  return programFromDoc(docSnap.id, docSnap.data());
 };
 
 export const setActiveWorkoutProgram = async (

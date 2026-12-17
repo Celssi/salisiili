@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getWeekStartDate } from '@/components/workout/workoutViewHelpers';
 import type { Workout } from '@/types';
 import {
   checkRecord,
@@ -77,6 +78,27 @@ describe('weekChain', () => {
     expect(weekChain(workouts, now, 2, ['2026-10-26']).chain).toBe(2);
     expect(weekChain(workouts, now, 2, []).chain).toBe(1);
     expect(weekKey(now)).toBe('2026-11-09');
+  });
+});
+
+describe('weekKey and getWeekStartDate', () => {
+  it('returns Monday of the week as YYYY-MM-DD', () => {
+    expect(weekKey(new Date(2026, 10, 15))).toBe('2026-11-09');
+  });
+
+  it('matches weekKey Monday midnight for Sunday, Monday and Saturday', () => {
+    const days = [
+      new Date(2026, 10, 15), // Sunday
+      new Date(2026, 10, 9), // Monday
+      new Date(2026, 10, 14), // Saturday
+    ];
+    for (const date of days) {
+      const start = getWeekStartDate(date);
+      const [year, month, day] = weekKey(date).split('-').map(Number);
+      expect(start).toEqual(
+        new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1, 0, 0, 0, 0)
+      );
+    }
   });
 });
 

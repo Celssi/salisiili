@@ -1,4 +1,5 @@
 import { adjustRestSeconds } from '@/lib/restTime';
+import { weekKey } from '@/lib/training';
 import type { ExerciseSet, Workout, WorkoutExercise } from '@/types';
 
 export type RestTimerState = {
@@ -65,14 +66,10 @@ export const calculateOptimalTemplateWeight = (sets: ExerciseSet[]): number => {
   return Math.max(...completedSets.map(set => set.weight));
 };
 
-export const getWeekStartDate = (): Date => {
-  const now = new Date();
-  const dayOfWeek = now.getDay();
-  const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - daysToSubtract);
-  weekStart.setHours(0, 0, 0, 0);
-  return weekStart;
+/** Monday of the given week (or this week) as local midnight. */
+export const getWeekStartDate = (date: Date = new Date()): Date => {
+  const [year, month, day] = weekKey(date).split('-').map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1, 0, 0, 0, 0);
 };
 
 export const formatTime = (seconds: number): string => {

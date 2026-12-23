@@ -1,8 +1,4 @@
-import {
-  VertexAI,
-  type GenerativeModel,
-  type VertexInit,
-} from '@google-cloud/vertexai';
+import { GoogleGenAI } from '@google/genai';
 import {
   DEFAULT_EXERCISES,
   type Exercise,
@@ -12,18 +8,23 @@ import {
 import type {
   GeneratedWorkoutProgram,
   WeeklyCheckInAIResponse,
-  InactivityAIResponse,
   ExerciseSuggestionsResponse,
 } from '@/types/ai';
+import { parseJsonFromAiText } from '@/lib/aiJson';
 import {
-  parseJsonFromAiText,
-  stripMarkdownCodeFence,
-  textFromVertexResponse,
-} from '@/lib/aiJson';
+  EXERCISE_SUGGESTIONS_SCHEMA,
+  GENERATED_PROGRAM_SCHEMA,
+  WEEKLY_CHECKIN_SCHEMA,
+} from '@/lib/aiSchemas';
 import {
   getExerciseMeasurementType,
   normalizeGeneratedProgram,
 } from '@/lib/exerciseMeasurement';
+import {
+  sanitizeExerciseSuggestions,
+  sanitizeGeneratedProgram,
+  sanitizeWeeklyCheckIn,
+} from '@/lib/generatedProgram';
 import {
   resolveVertexApiEndpoint,
   resolveVertexLocation,
@@ -31,12 +32,10 @@ import {
 
 export type { UserGoals };
 
-// Project configuration - use VERTEX_AI_PROJECT_ID for Vertex AI (billing required), falls back to Firebase project
 const project =
   process.env.VERTEX_AI_PROJECT_ID ||
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
   'celssi';
-// Gemini 3.x: global / eu / us. `eu` needs the REP hostname (see apiEndpoint).
 const location = resolveVertexLocation(
   process.env.VERTEX_AI_LOCATION || process.env.GOOGLE_CLOUD_LOCATION || 'eu'
 );
@@ -46,55 +45,27 @@ const apiEndpoint = resolveVertexApiEndpoint(
     process.env.GOOGLE_VERTEX_API_ENDPOINT ||
     process.env.API_ENDPOINT
 );
+const MODEL = 'gemini-3.5-flash-lite';
 
-// Initialize Vertex AI client with credentials
-let slowModel: GenerativeModel | undefined;
-let fastModel: GenerativeModel | undefined;
+let client: GoogleGenAI | undefined;
 
 try {
-  // In production, use Application Default Credentials (ADC)
-  // In local development, use the service account key file
   const isProduction = process.env.NODE_ENV === 'production';
-
-  const vertexAIConfig: VertexInit = {
-    project: project,
-    location: location,
-    apiEndpoint,
-  };
+  const googleAuthOptions: { keyFilename?: string } = {};
 
   if (!isProduction && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    // Local development with key file
-    vertexAIConfig.googleAuthOptions = {
-      keyFilename: './gcp-key.json',
-    };
+    googleAuthOptions.keyFilename = './gcp-key.json';
   } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    // Environment variable set
-    vertexAIConfig.googleAuthOptions = {
-      keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
-    };
-  } else {
-    // Production - use Application Default Credentials (metadata service)
+    googleAuthOptions.keyFilename = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   }
 
-  const vertexAI = new VertexAI(vertexAIConfig);
-
-  // Initialize the generative model
-  fastModel = vertexAI.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
-    generationConfig: {
-      maxOutputTokens: 8192,
-      temperature: 0.2,
-      topP: 0.8,
-    },
-  });
-
-  slowModel = vertexAI.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
-    generationConfig: {
-      maxOutputTokens: 8192,
-      temperature: 0.2,
-      topP: 0.8,
-    },
+  client = new GoogleGenAI({
+    enterprise: true,
+    project,
+    location,
+    googleAuthOptions:
+      googleAuthOptions.keyFilename != null ? googleAuthOptions : undefined,
+    httpOptions: { baseUrl: `https://${apiEndpoint}` },
   });
 } catch (initError) {
   console.error('Failed to initialize Vertex AI client:', initError);
@@ -106,63 +77,42 @@ export interface AIResponse<T = unknown> {
   error?: string;
 }
 
-// Helper function to attempt JSON repair for truncated responses
-function attemptJSONRepair(content: string): string | null {
-  try {
-    // If it's already valid JSON, return as is
-    JSON.parse(content);
-    return content;
-  } catch {
-    // Try to fix common truncation issues
-    let repaired = content.trim();
-
-    // If missing closing quote for description, try to close it
-    if (
-      repaired.includes('"description": "') &&
-      !repaired.includes('",\n  "weeklyFrequency"')
-    ) {
-      const descStart =
-        repaired.indexOf('"description": "') + '"description": "'.length;
-      const afterDesc = repaired.substring(descStart);
-      const nextField = afterDesc.indexOf('\n  "');
-
-      if (nextField === -1) {
-        // Description was cut off, add closing quote and remaining structure
-        repaired =
-          repaired.substring(0, descStart) +
-          'Kattava treeniohjelma tavoitteidesi mukaan.",\n  "weeklyFrequency": ' +
-          (repaired.includes('availableDays": 2') ? '2' : '3') +
-          ',\n  "templates": [],\n  "progressionPlan": "Progressio painoja nostamalla.",\n  "notes": "Muista lämmittely."\n}';
-      }
-    }
-
-    // Try to close unfinished JSON structure
-    if (!repaired.endsWith('}')) {
-      const openBraces = (repaired.match(/{/g) || []).length;
-      const closeBraces = (repaired.match(/}/g) || []).length;
-      const missingBraces = openBraces - closeBraces;
-
-      if (missingBraces > 0) {
-        repaired += '}'.repeat(missingBraces);
-      }
-    }
-
-    // Test if repaired version is valid
-    try {
-      JSON.parse(repaired);
-      return repaired;
-    } catch {
-      return null;
-    }
+async function generateJson<T>(
+  prompt: string,
+  schema: object
+): Promise<AIResponse<T>> {
+  if (!client) {
+    console.error('Vertex AI model not initialized');
+    return { success: false, error: 'AI service not available' };
   }
+  const result = await client.models.generateContent({
+    model: MODEL,
+    contents: prompt,
+    config: {
+      maxOutputTokens: 8192,
+      temperature: 0.2,
+      topP: 0.8,
+      responseMimeType: 'application/json',
+      responseJsonSchema: schema,
+    },
+  });
+  const content = result.text?.trim() ?? '';
+  if (!content) {
+    return { success: false, error: 'No content received from AI' };
+  }
+  const parsed = parseJsonFromAiText<T>(content);
+  if (!parsed.ok) {
+    console.error('Failed to parse AI response:', parsed.error);
+    return { success: false, error: 'Failed to parse AI response' };
+  }
+  return { success: true, data: parsed.data };
 }
 
-// Generate workout template based on user goals
 export async function generateWorkoutTemplate(
   userGoals: UserGoals,
   _currentStats?: unknown
 ): Promise<AIResponse<GeneratedWorkoutProgram>> {
-  if (!slowModel) {
+  if (!client) {
     console.error('Vertex AI model not initialized');
     return { success: false, error: 'AI service not available' };
   }
@@ -217,127 +167,29 @@ Painot kuntotason mukaan (vain weight-liikkeet): aloittelija 5-15kg, keskitaso 1
 Pitoajat duration-liikkeille: aloittelija 20-40s, keskitaso 30-60s, edistynyt 45-90s.
 Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
 
-    const result = await slowModel.generateContent(prompt);
-    const response = await result.response;
-    let content = textFromVertexResponse(response);
-
-    if (!content) {
-      return { success: false, error: 'No content received from AI' };
-    }
-
-    content = stripMarkdownCodeFence(content);
-
-    // Validate that we have a complete JSON response
-    if (!content.startsWith('{') || !content.endsWith('}')) {
-      console.error('Incomplete JSON response detected');
-      console.error('Response starts with:', content.substring(0, 50));
-      console.error(
-        'Response ends with:',
-        content.substring(content.length - 50)
-      );
+    const parsed = await generateJson<GeneratedWorkoutProgram>(
+      prompt,
+      GENERATED_PROGRAM_SCHEMA
+    );
+    if (!parsed.success || !parsed.data) {
       return {
         success: false,
-        error: 'Incomplete response from AI. Please try again.',
+        error: parsed.error || 'Failed to parse AI response. Please try again.',
       };
     }
 
-    // Check for basic JSON structure validity before parsing
-    const openBraces = (content.match(/{/g) || []).length;
-    const closeBraces = (content.match(/}/g) || []).length;
-    const openBrackets = (content.match(/\[/g) || []).length;
-    const closeBrackets = (content.match(/]/g) || []).length;
-
-    if (openBraces !== closeBraces || openBrackets !== closeBrackets) {
-      console.error('Malformed JSON structure detected');
-      console.error('Open braces:', openBraces, 'Close braces:', closeBraces);
-      console.error(
-        'Open brackets:',
-        openBrackets,
-        'Close brackets:',
-        closeBrackets
-      );
+    const sanitized = sanitizeGeneratedProgram(parsed.data);
+    if (!sanitized) {
       return {
         success: false,
-        error: 'Malformed response from AI. Please try again.',
+        error: 'Invalid response structure from AI. Please try again.',
       };
     }
 
-    try {
-      const workoutData = JSON.parse(content);
-
-      // Validate that the response has the expected structure
-      if (
-        !workoutData.programName ||
-        !workoutData.templates ||
-        !Array.isArray(workoutData.templates)
-      ) {
-        console.error('Response missing required fields');
-        console.error('Has programName:', !!workoutData.programName);
-        console.error('Has templates:', !!workoutData.templates);
-        console.error(
-          'Templates is array:',
-          Array.isArray(workoutData.templates)
-        );
-        return {
-          success: false,
-          error: 'Invalid response structure from AI. Please try again.',
-        };
-      }
-
-      return {
-        success: true,
-        data: normalizeGeneratedProgram(workoutData as GeneratedWorkoutProgram),
-      };
-    } catch (parseError) {
-      console.error(
-        'Failed to parse AI response, attempting repair:',
-        parseError
-      );
-
-      // Attempt to repair the JSON
-      const repairedContent = attemptJSONRepair(content);
-
-      if (repairedContent) {
-        try {
-          const workoutData = JSON.parse(repairedContent) as
-            GeneratedWorkoutProgram | Record<string, unknown>;
-
-          // Still validate the repaired response
-          if (
-            !workoutData ||
-            typeof workoutData !== 'object' ||
-            !('programName' in workoutData) ||
-            !workoutData.programName
-          ) {
-            return {
-              success: false,
-              error:
-                'Could not repair incomplete AI response. Please try again.',
-            };
-          }
-
-          return {
-            success: true,
-            data: normalizeGeneratedProgram(
-              workoutData as GeneratedWorkoutProgram
-            ),
-          };
-        } catch (repairParseError) {
-          console.error('Failed to parse repaired JSON:', repairParseError);
-        }
-      }
-
-      console.error('Raw response length:', content.length);
-      console.error('Raw response preview:', content.substring(0, 200) + '...');
-      console.error(
-        'Raw response ending:',
-        content.substring(content.length - 100)
-      );
-      return {
-        success: false,
-        error: 'Failed to parse AI response. Please try again.',
-      };
-    }
+    return {
+      success: true,
+      data: normalizeGeneratedProgram(sanitized),
+    };
   } catch (error) {
     console.error('Vertex AI error:', error);
     return {
@@ -347,16 +199,15 @@ Lepoajat: voima 180-300s, lihaskasvu 60-180s, kestävyys 30-60s.`;
   }
 }
 
-// Weekly check-in with AI for program updates
 export async function weeklyCheckIn(
   _userGoals: UserGoals,
   currentProgram: unknown,
   recentWorkouts: unknown[],
   userFeedback: {
-    difficultyRating: number; // 1-10
-    enjoymentRating: number; // 1-10
-    energyLevel: number; // 1-10
-    progressSatisfaction: number; // 1-10
+    difficultyRating: number;
+    enjoymentRating: number;
+    energyLevel: number;
+    progressSatisfaction: number;
     challenges?: string;
     achievements?: string;
     goalsChanged?: boolean;
@@ -368,7 +219,7 @@ export async function weeklyCheckIn(
     maxWeight: number;
   }[] = []
 ): Promise<AIResponse<WeeklyCheckInAIResponse>> {
-  if (!slowModel) {
+  if (!client) {
     console.error('Vertex AI model not initialized');
     return { success: false, error: 'AI service not available' };
   }
@@ -463,21 +314,17 @@ Weight adjustment rules:
 Return only valid JSON without any markdown formatting.
 `;
 
-    const result = await slowModel.generateContent(prompt);
-    const response = await result.response;
-    const content = textFromVertexResponse(response);
-
-    if (!content) {
-      return { success: false, error: 'No content received from AI' };
+    const parsed = await generateJson<WeeklyCheckInAIResponse>(
+      prompt,
+      WEEKLY_CHECKIN_SCHEMA
+    );
+    if (!parsed.success || !parsed.data) {
+      return {
+        success: false,
+        error: parsed.error || 'Failed to parse AI response',
+      };
     }
-
-    const parsed = parseJsonFromAiText<WeeklyCheckInAIResponse>(content);
-    if (!parsed.ok) {
-      console.error('Failed to parse AI response:', parsed.error);
-      console.error('Raw response:', content);
-      return { success: false, error: 'Failed to parse AI response' };
-    }
-    return { success: true, data: parsed.data };
+    return { success: true, data: sanitizeWeeklyCheckIn(parsed.data) };
   } catch (error) {
     console.error('Vertex AI error:', error);
     return {
@@ -487,97 +334,12 @@ Return only valid JSON without any markdown formatting.
   }
 }
 
-// Inactivity check and weight adjustment recommendations
-export async function checkInactivityAndRecommend(
-  userProgram: unknown,
-  lastWorkoutDate: Date,
-  daysSinceLastWorkout: number,
-  userProfile: unknown
-): Promise<AIResponse<InactivityAIResponse>> {
-  if (!slowModel) {
-    console.error('Vertex AI model not initialized');
-    return { success: false, error: 'AI service not available' };
-  }
-
-  try {
-    const prompt = `
-Olet kuntovalmentaja, joka tarkistaa asiakkaan tilannetta, joka ei ole treenannut ${daysSinceLastWorkout} päivään. 
-Heidän viimeinen treeni oli ${lastWorkoutDate.toLocaleDateString()}.
-
-Nykyinen ohjelma:
-${JSON.stringify(userProgram, null, 2)}
-
-Käyttäjäprofiili:
-${JSON.stringify(userProfile, null, 2)}
-
-Anna suositukset treeniin palaamista varten inaktiivisuusjakson perusteella:
-
-{
-  "message": "string (rohkaiseva viesti treeniin palaamisesta, suomeksi)",
-  "weightAdjustments": [
-    {
-      "exerciseId": "string",
-      "currentWeight": number,
-      "recommendedWeight": number,
-      "reductionPercentage": number,
-      "reason": "string (syy suomeksi)"
-    }
-  ],
-  "easeBackProgram": {
-    "firstWeekAdjustments": {
-      "reduceIntensity": number, // prosenttivähennys
-      "reduceSets": number, // vähennettävät sarjat
-      "extendRest": number // lisäleposekunnit
-    },
-    "returnToNormalWeeks": number
-  },
-  "motivationalTips": ["string (motivaatiovinkkejä suomeksi)"],
-  "shouldModifyProgram": boolean
-}
-
-Ohjeet:
-- 7-14 päivää: vähennä painoja 10-15%
-- 15-30 päivää: vähennä painoja 20-25%
-- 30+ päivää: vähennä painoja 30%+ ja harkitse sarjojen vähentämistä
-- Duration/isometrisille pidolle (lankku yms.) älä ehdota kilovähennyksiä. Jos säädät niitä, recommendedWeight on sekunteja.
-- Ole rohkaiseva ja tukeva
-- Anna asteittainen paluu-treenisuunnitelma
-- Keskity vammojen ehkäisyyn
-
-Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
-`;
-
-    const result = await slowModel.generateContent(prompt);
-    const response = await result.response;
-    const content = textFromVertexResponse(response);
-
-    if (!content) {
-      return { success: false, error: 'No content received from AI' };
-    }
-
-    const parsed = parseJsonFromAiText<InactivityAIResponse>(content);
-    if (!parsed.ok) {
-      console.error('Failed to parse AI response:', parsed.error);
-      console.error('Raw response:', content);
-      return { success: false, error: 'Failed to parse AI response' };
-    }
-    return { success: true, data: parsed.data };
-  } catch (error) {
-    console.error('Vertex AI error:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-  }
-}
-
-// Suggest alternative exercises for a given exercise
 export async function suggestAlternativeExercises(
   exerciseToReplace: Exercise,
   allExercises: Exercise[],
   userProfile?: Partial<User>
 ): Promise<AIResponse<ExerciseSuggestionsResponse>> {
-  if (!fastModel) {
+  if (!client) {
     console.error('Vertex AI model not initialized');
     return { success: false, error: 'AI service not available' };
   }
@@ -625,21 +387,20 @@ Järjestä ehdotukset paremmuusjärjestyksessä (paras ensin).
 Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
 `;
 
-    const result = await fastModel.generateContent(prompt);
-    const response = await result.response;
-    const content = textFromVertexResponse(response);
-
-    if (!content) {
-      return { success: false, error: 'No content received from AI' };
+    const parsed = await generateJson<ExerciseSuggestionsResponse>(
+      prompt,
+      EXERCISE_SUGGESTIONS_SCHEMA
+    );
+    if (!parsed.success || !parsed.data) {
+      return {
+        success: false,
+        error: parsed.error || 'Failed to parse AI response',
+      };
     }
-
-    const parsed = parseJsonFromAiText<ExerciseSuggestionsResponse>(content);
-    if (!parsed.ok) {
-      console.error('Failed to parse AI response:', parsed.error);
-      console.error('Raw response:', content);
-      return { success: false, error: 'Failed to parse AI response' };
-    }
-    return { success: true, data: parsed.data };
+    return {
+      success: true,
+      data: sanitizeExerciseSuggestions(parsed.data, exerciseToReplace.id),
+    };
   } catch (error) {
     console.error('Vertex AI error:', error);
     return {
@@ -649,7 +410,6 @@ Palauta vain kelvollista JSON-dataa ilman markdown-muotoilua.
   }
 }
 
-// Helper function to get available exercises for AI context (Finnish names only)
 const availableExercises = DEFAULT_EXERCISES.map(exercise => ({
   id: exercise.id,
   name: exercise.name,

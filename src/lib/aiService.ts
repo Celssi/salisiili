@@ -17,6 +17,13 @@ import {
   createTemplateExerciseDefaults,
   normalizeGeneratedProgram,
 } from '@/lib/exerciseMeasurement';
+import {
+  clampRecommendedReps,
+  clampRecommendedSets,
+  clampRecommendedWeight,
+  isKnownExerciseId,
+  sanitizeGeneratedProgram,
+} from '@/lib/generatedProgram';
 
 export interface WeeklyCheckInQuestions {
   difficultyRating: number;
@@ -57,7 +64,13 @@ export async function createAIWorkoutProgram(
       };
     }
 
-    const aiProgram = await response.json();
+    const aiProgram = sanitizeGeneratedProgram(await response.json());
+    if (!aiProgram) {
+      return {
+        success: false,
+        error: 'AI returned an unusable workout program',
+      };
+    }
 
     // Deactivate existing programs first
     const existingPrograms = await getUserWorkoutPrograms(userId);
@@ -77,7 +90,14 @@ export async function createAIWorkoutProgram(
       name: aiProgram.programName,
       description: aiProgram.description,
       weeklyFrequency: aiProgram.weeklyFrequency,
-      templates: normalizeGeneratedProgram(aiProgram).templates,
+      templates: normalizeGeneratedProgram(aiProgram).templates.map(
+        (template, index) => ({
+          id: `template_${Date.now()}_${index}`,
+          name: template.name,
+          exercises: template.exercises,
+          restTime: template.restTime,
+        })
+      ),
       isActive: true,
       aiGenerated: true,
       aiMetadata: {
@@ -145,10 +165,13 @@ function applyWeightAdjustments(
   adjustments: Array<{ exerciseId: string; recommendedWeight: number }>
 ): void {
   for (const adj of adjustments) {
+    if (!isKnownExerciseId(adj.exerciseId)) continue;
+    const recommendedWeight = clampRecommendedWeight(adj.recommendedWeight);
+    if (recommendedWeight === null) continue;
     const exercises = exerciseIndex.get(adj.exerciseId);
     if (!exercises) continue;
     for (const exercise of exercises) {
-      exercise.targetWeight = adj.recommendedWeight;
+      exercise.targetWeight = recommendedWeight;
     }
   }
 }
@@ -162,11 +185,15 @@ function applySetRepAdjustments(
   }>
 ): void {
   for (const adj of adjustments) {
+    if (!isKnownExerciseId(adj.exerciseId)) continue;
+    const recommendedSets = clampRecommendedSets(adj.recommendedSets);
+    const recommendedReps = clampRecommendedReps(adj.recommendedReps);
+    if (recommendedSets === null || recommendedReps === null) continue;
     const exercises = exerciseIndex.get(adj.exerciseId);
     if (!exercises) continue;
     for (const exercise of exercises) {
-      exercise.targetSets = adj.recommendedSets;
-      exercise.targetReps = adj.recommendedReps;
+      exercise.targetSets = recommendedSets;
+      exercise.targetReps = recommendedReps;
     }
   }
 }

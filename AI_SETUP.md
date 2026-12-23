@@ -67,13 +67,7 @@ Place the downloaded `gcp-key.json` file in your project root directory (same le
 - **Function**: Reviews weekly progress and adjusts program
 - **API**: `/api/ai/weekly-checkin`
 
-### 3. Inactivity Detection
-
-- **Location**: Integrated in `AIWeeklyCheckIn`
-- **Function**: Detects workout gaps and suggests weight adjustments
-- **API**: `/api/ai/inactivity-check`
-
-### 4. Manual Template Editing
+### 3. Manual Template Editing
 
 - **Location**: `WorkoutTemplateEditor` component
 - **Function**: Allows manual editing of AI-generated or any workout templates
@@ -92,12 +86,6 @@ Place the downloaded `gcp-key.json` file in your project root directory (same le
 1. AI automatically detects when check-ins are due
 2. Answer questions about difficulty, enjoyment, energy, and progress
 3. AI provides specific recommendations and updates your program
-
-### Inactivity Handling
-
-1. AI detects when you haven't worked out for 7+ days
-2. Suggests weight reductions based on inactivity duration
-3. Provides motivational messages to help you get back on track
 
 ### Manual Editing
 
@@ -135,7 +123,6 @@ You can test the AI functionality by:
 
 - `POST /api/ai/generate-program` - Generate workout template
 - `POST /api/ai/weekly-checkin` - Process weekly check-in
-- `POST /api/ai/inactivity-check` - Handle inactivity recommendations
 
 ## Data Flow
 

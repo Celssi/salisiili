@@ -9,35 +9,18 @@ import {
   IconButton,
   Button,
   useDisclosure,
-  VStack,
-  Text,
   useBreakpointValue,
   Image,
 } from '@chakra-ui/react';
-import { useColorModeValue } from '@/components/ui/color-mode';
-import {
-  MenuRoot,
-  MenuTrigger,
-  MenuContent,
-  MenuItem,
-} from '@/components/ui/menu';
-import {
-  DrawerRoot,
-  DrawerContent,
-  DrawerHeader,
-  DrawerBody,
-  DrawerCloseTrigger,
-  DrawerTitle,
-} from '@/components/ui/drawer';
-import { Avatar } from '@/components/ui/avatar';
-import { ColorModeButton } from '@/components/ui/color-mode';
-import { LogOut, Menu as MenuIcon, Download } from 'lucide-react';
+import { ColorModeButton, useColorModeValue } from '@/components/ui/color-mode';
+import { Menu as MenuIcon, Download } from 'lucide-react';
+import { toaster } from '@/components/ui/toaster-store';
+import { exportWorkoutHistory } from '@/lib/accountData';
 import { useAuth } from '@/context/AuthContext';
 import { WorkoutView } from '@/types';
-import {
-  DesktopNav,
-  MobileNavLinks,
-} from '@/components/app-header/AppHeaderNav';
+import { DesktopNav } from '@/components/app-header/AppHeaderNav';
+import { AppHeaderMobileDrawer } from '@/components/app-header/AppHeaderMobileDrawer';
+import { AppHeaderUserMenu } from '@/components/app-header/AppHeaderUserMenu';
 
 const MOBILE_MENU_ID = 'salisiili-mobiilivalikko';
 
@@ -75,6 +58,29 @@ export default function AppHeader({
       onClose();
     } catch (error) {
       console.error('Error signing out:', error);
+    }
+  };
+
+  const handleExport = async (format: 'csv' | 'json') => {
+    if (!user?.email) return;
+    try {
+      const count = await exportWorkoutHistory(user.email, format);
+      toaster.success({
+        title: 'Viety',
+        description:
+          count === 1
+            ? `1 treeni vietiin ${format.toUpperCase()}-tiedostoon.`
+            : `${count} treeniä vietiin ${format.toUpperCase()}-tiedostoon.`,
+      });
+      onClose();
+    } catch (error) {
+      toaster.error({
+        title: 'Virhe',
+        description:
+          error instanceof Error
+            ? error.message
+            : 'Treenihistorian vienti epäonnistui.',
+      });
     }
   };
 
@@ -145,36 +151,12 @@ export default function AppHeader({
 
                 <ColorModeButton />
 
-                <MenuRoot>
-                  <MenuTrigger asChild>
-                    <IconButton
-                      variant="ghost"
-                      aria-label="Käyttäjävalikko"
-                      minW="44px"
-                      minH="44px"
-                      borderRadius="full"
-                    >
-                      <Avatar
-                        size="sm"
-                        name={user?.displayName || ''}
-                        src={user?.photoURL || undefined}
-                      />
-                    </IconButton>
-                  </MenuTrigger>
-                  <MenuContent>
-                    <MenuItem value="user-info" fontSize="sm">
-                      {user?.displayName || user?.email}
-                    </MenuItem>
-                    <MenuItem
-                      value="logout"
-                      onClick={handleSignOut}
-                      fontSize="sm"
-                    >
-                      <LogOut size={16} style={{ marginRight: '8px' }} />
-                      Kirjaudu ulos
-                    </MenuItem>
-                  </MenuContent>
-                </MenuRoot>
+                <AppHeaderUserMenu
+                  user={user}
+                  onExport={format => void handleExport(format)}
+                  onViewChange={onViewChange}
+                  onSignOut={handleSignOut}
+                />
               </HStack>
             )}
 
@@ -198,101 +180,21 @@ export default function AppHeader({
         </Container>
       </Box>
 
-      <DrawerRoot
+      <AppHeaderMobileDrawer
         open={open}
-        placement="end"
-        onOpenChange={({ open: isOpen }) => !isOpen && onClose()}
-        ids={{ content: MOBILE_MENU_ID }}
-      >
-        <DrawerContent>
-          <DrawerHeader borderBottomWidth="1px">
-            <DrawerTitle>Valikko</DrawerTitle>
-            <DrawerCloseTrigger aria-label="Sulje valikko" />
-            <VStack align="start" gap={2}>
-              <HStack gap={3}>
-                <Avatar
-                  size="sm"
-                  name={user?.displayName || ''}
-                  src={user?.photoURL || undefined}
-                />
-                <VStack align="start" gap={0}>
-                  <Text fontSize="sm" fontWeight="medium">
-                    {user?.displayName || 'Käyttäjä'}
-                  </Text>
-                  <Text fontSize="xs" color={drawerMutedFg}>
-                    {user?.email}
-                  </Text>
-                </VStack>
-              </HStack>
-            </VStack>
-          </DrawerHeader>
-          <DrawerBody pt={6}>
-            <VStack align="start" gap={4} w="full">
-              <Text
-                fontSize="sm"
-                fontWeight="semibold"
-                color={drawerMutedFg}
-                textTransform="uppercase"
-              >
-                Navigointi
-              </Text>
-
-              <MobileNavLinks
-                activeView={activeView}
-                onViewClick={handleViewClick}
-                hasOngoingWorkout={hasOngoingWorkout}
-              />
-
-              {isInstallable && (
-                <Button
-                  onClick={() => {
-                    onInstall?.();
-                    onClose();
-                  }}
-                  w="full"
-                  justifyContent="flex-start"
-                  size="lg"
-                  minH="44px"
-                  colorPalette="blue"
-                  variant="outline"
-                  mt={4}
-                >
-                  <Download size={16} aria-hidden />
-                  Asenna sovellus
-                </Button>
-              )}
-
-              <HStack w="full" justify="space-between" align="center" pt={2}>
-                <Text fontSize="sm" color={drawerMutedFg}>
-                  Ulkoasu
-                </Text>
-                <ColorModeButton />
-              </HStack>
-
-              <Box
-                borderTop="1px"
-                borderColor={drawerDividerColor}
-                w="full"
-                pt={4}
-                mt={6}
-              >
-                <Button
-                  variant="ghost"
-                  onClick={handleSignOut}
-                  w="full"
-                  justifyContent="flex-start"
-                  size="lg"
-                  minH="44px"
-                  colorPalette="red"
-                >
-                  <LogOut size={16} aria-hidden />
-                  Kirjaudu ulos
-                </Button>
-              </Box>
-            </VStack>
-          </DrawerBody>
-        </DrawerContent>
-      </DrawerRoot>
+        onClose={onClose}
+        user={user}
+        activeView={activeView}
+        onViewClick={handleViewClick}
+        hasOngoingWorkout={hasOngoingWorkout}
+        isInstallable={isInstallable}
+        onInstall={onInstall}
+        onExport={format => void handleExport(format)}
+        drawerDividerColor={drawerDividerColor}
+        drawerMutedFg={drawerMutedFg}
+        menuId={MOBILE_MENU_ID}
+        onSignOut={handleSignOut}
+      />
     </>
   );
 }

@@ -32,9 +32,11 @@ export default function LoginPage() {
     try {
       await signInWithGoogle();
       notificationService.loginSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       const errorMessage =
-        error.message || 'Kirjautuminen epäonnistui. Yritä uudelleen.';
+        error instanceof Error && error.message
+          ? error.message
+          : 'Kirjautuminen epäonnistui. Yritä uudelleen.';
       setError(errorMessage);
       // Error shown in Alert - no toast to avoid duplicate
     } finally {

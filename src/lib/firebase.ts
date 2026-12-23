@@ -42,7 +42,9 @@ export const googleProvider = new GoogleAuthProvider();
 export const db = getFirestore(app);
 
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? '';
-export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(',').flatMap(email => {
-  const trimmed = email.trim();
-  return trimmed ? [trimmed] : [];
-});
+export const ALLOWED_EMAILS: string[] = allowedEmailsEnv
+  .split(',')
+  .flatMap(email => {
+    const trimmed = email.trim();
+    return trimmed ? [trimmed] : [];
+  });

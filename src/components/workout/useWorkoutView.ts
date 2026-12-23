@@ -41,12 +41,20 @@ import {
   resolvePreferredLoad,
 } from '@/lib/exerciseMeasurement';
 import {
+  applyOptimalTemplateWeights,
   areAllSetsCompleted,
-  calculateOptimalTemplateWeight,
+  cleanExercisesForSave,
+  cleanReplacedExercises,
   getWeekStartDate,
+  heaviestPositiveWeight,
   isMoreThanWeekAgo,
   isWorkoutCompleted,
+  plannedSets,
+  replaceExerciseIdInTemplates,
+  replacementSets,
   restTimerReducer,
+  withSetCompletion,
+  workoutWithExercise,
 } from '@/components/workout/workoutViewHelpers';
 import {
   closedReplaceExerciseState,
@@ -62,6 +70,7 @@ import {
   workoutDataReducer,
   workoutSessionReducer,
   workoutUiReducer,
+  type ReplaceExerciseDialogState,
 } from '@/components/workout/workoutViewState';
 import {
   DEFAULT_REST_SECONDS,
@@ -145,11 +154,7 @@ export function useWorkoutView({
     onOpen: onVideoOpen,
     onClose: onVideoClose,
   } = useDisclosure();
-  const {
-    open: isContinueOpen,
-    onOpen: onContinueOpen,
-    onClose: onContinueClose,
-  } = useDisclosure();
+  const { open: isContinueOpen, onClose: onContinueClose } = useDisclosure();
   const {
     open: isFinishPromptOpen,
     onOpen: onFinishPromptOpen,
@@ -430,14 +435,11 @@ export function useWorkoutView({
             templateExercise.targetReps
           );
 
-          const sets: ExerciseSet[] = Array.from(
-            { length: templateExercise.targetSets },
-            (_, i) => ({
-              id: `${exercise.id}_set_${i + 1}`,
-              reps: targetReps,
-              weight: targetWeight,
-              completed: false,
-            })
+          const sets: ExerciseSet[] = plannedSets(
+            exercise.id,
+            templateExercise.targetSets,
+            targetReps,
+            targetWeight
           );
 
           return {
@@ -483,14 +485,11 @@ export function useWorkoutView({
           stats?.lastWeight,
         ]);
 
-        const sets: ExerciseSet[] = Array.from(
-          { length: userProfile.defaultSets },
-          (_, i) => ({
-            id: `${exercise.id}_set_${i + 1}`,
-            reps: defaultRepsForType(measurementType, userProfile.defaultReps),
-            weight: targetWeight,
-            completed: false,
-          })
+        const sets: ExerciseSet[] = plannedSets(
+          exercise.id,
+          userProfile.defaultSets,
+          defaultRepsForType(measurementType, userProfile.defaultReps),
+          targetWeight
         );
 
         return {
@@ -562,23 +561,7 @@ export function useWorkoutView({
 
     try {
       // Clean exercises to remove undefined values (Firestore doesn't support undefined)
-      const cleanExercises = updatedWorkout.exercises.map(exercise => {
-        const cleanedExercise = { ...exercise };
-        cleanedExercise.sets = cleanedExercise.sets.map(set => {
-          const cleanSet: ExerciseSet = {
-            id: set.id,
-            reps: set.reps || 0,
-            weight: set.weight || 0,
-            completed: set.completed || false,
-          };
-          // Only add completedAt if it's defined
-          if (set.completedAt) {
-            cleanSet.completedAt = set.completedAt;
-          }
-          return cleanSet;
-        });
-        return cleanedExercise;
-      });
+      const cleanExercises = cleanExercisesForSave(updatedWorkout.exercises);
 
       await updateWorkout(currentWorkout.id, {
         exercises: cleanExercises,
@@ -665,14 +648,12 @@ export function useWorkoutView({
     }
 
     // Check if all sets in this exercise are now completed
-    const updatedExercise = {
-      ...exercise,
-      sets: exercise.sets.map((s, idx) =>
-        idx === setIndex
-          ? { ...s, completed: true, completedAt: Timestamp.now() }
-          : s
-      ),
-    };
+    const updatedExercise = withSetCompletion(
+      exercise,
+      setIndex,
+      true,
+      Timestamp.now()
+    );
 
     // Auto-collapse if all sets are completed
     if (areAllSetsCompleted(updatedExercise)) {
@@ -702,12 +683,11 @@ export function useWorkoutView({
 
     // Check if entire workout is now completed and prompt to finish
     if (currentWorkout) {
-      const updatedWorkout = {
-        ...currentWorkout,
-        exercises: currentWorkout.exercises.map((ex, idx) =>
-          idx === exerciseIndex ? updatedExercise : ex
-        ),
-      };
+      const updatedWorkout = workoutWithExercise(
+        currentWorkout,
+        exerciseIndex,
+        updatedExercise
+      );
       if (isWorkoutCompleted(updatedWorkout)) {
         // Small delay so the user sees the set marked as complete first
         setTimeout(() => {
@@ -728,14 +708,12 @@ export function useWorkoutView({
     });
 
     // Auto-expand exercise if it was collapsed (since it's no longer fully completed)
-    const updatedExercise = {
-      ...exercise,
-      sets: exercise.sets.map((s, idx) =>
-        idx === setIndex
-          ? { ...s, completed: false, completedAt: undefined }
-          : s
-      ),
-    };
+    const updatedExercise = withSetCompletion(
+      exercise,
+      setIndex,
+      false,
+      undefined
+    );
 
     // If the exercise is no longer fully completed, remove it from collapsed exercises
     if (!areAllSetsCompleted(updatedExercise)) {
@@ -763,49 +741,11 @@ export function useWorkoutView({
       // Update template weights based on workout performance
       if (activeProgram && currentWorkout.exercises.length > 0) {
         try {
-          const updatedTemplates = [...activeProgram.templates];
-          let templatesUpdated = false;
-
-          const templateExerciseIndexById = new Map<
-            string,
-            { templateIndex: number; exerciseIndex: number }[]
-          >();
-          updatedTemplates.forEach((template, templateIndex) => {
-            template.exercises.forEach((templateExercise, exerciseIndex) => {
-              const locations =
-                templateExerciseIndexById.get(templateExercise.exerciseId) ??
-                [];
-              locations.push({ templateIndex, exerciseIndex });
-              templateExerciseIndexById.set(
-                templateExercise.exerciseId,
-                locations
-              );
-            });
-          });
-
-          for (const workoutExercise of currentWorkout.exercises) {
-            const optimalWeight = calculateOptimalTemplateWeight(
-              workoutExercise.sets
+          const { templates: updatedTemplates, updated: templatesUpdated } =
+            applyOptimalTemplateWeights(
+              activeProgram.templates,
+              currentWorkout.exercises
             );
-
-            if (optimalWeight <= 0) continue;
-
-            const locations = templateExerciseIndexById.get(
-              workoutExercise.exerciseId
-            );
-            if (!locations) continue;
-
-            for (const { templateIndex, exerciseIndex } of locations) {
-              const templateExercise =
-                updatedTemplates[templateIndex].exercises[exerciseIndex];
-              const currentTemplateWeight = templateExercise.targetWeight || 0;
-
-              if (Math.abs(optimalWeight - currentTemplateWeight) >= 2.5) {
-                templateExercise.targetWeight = optimalWeight;
-                templatesUpdated = true;
-              }
-            }
-          }
 
           // Save the updated program if any templates were modified
           if (templatesUpdated) {
@@ -1049,7 +989,9 @@ export function useWorkoutView({
     }));
   };
 
-  const handleExerciseSelection = (suggestion: any) => {
+  const handleExerciseSelection = (
+    suggestion: ReplaceExerciseDialogState['suggestions'][number]
+  ) => {
     setReplaceExerciseDialogRoot(dispatchWorkoutUi, prev => ({
       ...prev,
       selectedSuggestion: suggestion,
@@ -1075,10 +1017,10 @@ export function useWorkoutView({
       const oldExercise = currentWorkout.exercises[exerciseIndex];
 
       // Save old exercise's weight to history before replacing (for when user switches back)
-      const oldWeight = oldExercise.sets.reduce((max, set) => {
-        const weight = set.weight || 0;
-        return weight > 0 ? Math.max(max, weight) : max;
-      }, oldExercise.targetWeight || 0);
+      const oldWeight = heaviestPositiveWeight(
+        oldExercise.sets,
+        oldExercise.targetWeight || 0
+      );
       if (oldWeight > 0) {
         await saveExerciseWeight(
           user!.email!,
@@ -1100,26 +1042,12 @@ export function useWorkoutView({
       );
 
       // Create new sets with the same structure but for the new exercise
-      const newSets: ExerciseSet[] = oldExercise.sets.map((set, setIndex) => {
-        const setWeight = set.completed ? set.weight : targetWeight;
-        const setReps = set.completed
-          ? set.reps || 0
-          : defaultRepsForType(newType, set.reps);
-
-        const newSet: ExerciseSet = {
-          id: `${newExercise.id}_set_${setIndex + 1}`,
-          reps: setReps,
-          weight: setWeight,
-          completed: set.completed || false,
-        };
-
-        // Only add completedAt if it exists and is not undefined
-        if (set.completedAt) {
-          newSet.completedAt = set.completedAt;
-        }
-
-        return newSet;
-      });
+      const newSets: ExerciseSet[] = replacementSets(
+        oldExercise.sets,
+        newExercise.id,
+        targetWeight,
+        newType
+      );
 
       const newWorkoutExercise: WorkoutExercise = {
         exerciseId: newExercise.id,
@@ -1138,45 +1066,7 @@ export function useWorkoutView({
       updatedWorkout.exercises[exerciseIndex] = newWorkoutExercise;
 
       // Final validation to ensure no undefined values exist in the entire exercises array
-      const cleanExercises = updatedWorkout.exercises.map(exercise => {
-        // Remove any undefined values from the exercise object
-        const cleanedExercise = { ...exercise };
-        if (cleanedExercise.notes === undefined) {
-          cleanedExercise.notes = '';
-        }
-        if (cleanedExercise.targetWeight === undefined) {
-          cleanedExercise.targetWeight = resolvePreferredLoad(
-            cleanedExercise.exercise
-          );
-        }
-
-        // Clean sets array
-        cleanedExercise.sets = cleanedExercise.sets.map(set => {
-          const cleanSet: ExerciseSet = {
-            id: set.id,
-            reps:
-              set.reps ||
-              defaultRepsForType(
-                getExerciseMeasurementType(cleanedExercise.exercise)
-              ),
-            weight:
-              set.weight ||
-              resolvePreferredLoad(cleanedExercise.exercise, [
-                cleanedExercise.targetWeight,
-              ]),
-            completed: set.completed || false,
-          };
-
-          // Only add completedAt if it's defined
-          if (set.completedAt) {
-            cleanSet.completedAt = set.completedAt;
-          }
-
-          return cleanSet;
-        });
-
-        return cleanedExercise;
-      });
+      const cleanExercises = cleanReplacedExercises(updatedWorkout.exercises);
 
       await updateWorkout(currentWorkout.id, {
         exercises: cleanExercises,
@@ -1189,31 +1079,12 @@ export function useWorkoutView({
       // If user chose to replace in template and there's an active program
       if (replaceInTemplate && activeProgram) {
         try {
-          const updatedTemplates = [...activeProgram.templates];
-          let templateUpdated = false;
-
-          const oldExerciseLocations = new Map<number, number[]>();
-          updatedTemplates.forEach((template, templateIndex) => {
-            const indices: number[] = [];
-            template.exercises.forEach((templateExercise, exerciseIndex) => {
-              if (templateExercise.exerciseId === oldExercise.exerciseId) {
-                indices.push(exerciseIndex);
-              }
-            });
-            if (indices.length > 0) {
-              oldExerciseLocations.set(templateIndex, indices);
-            }
-          });
-
-          for (const [templateIndex, exerciseIndices] of oldExerciseLocations) {
-            for (const exerciseIndex of exerciseIndices) {
-              updatedTemplates[templateIndex].exercises[exerciseIndex] = {
-                ...updatedTemplates[templateIndex].exercises[exerciseIndex],
-                exerciseId: newExercise.id,
-              };
-              templateUpdated = true;
-            }
-          }
+          const { templates: updatedTemplates, updated: templateUpdated } =
+            replaceExerciseIdInTemplates(
+              activeProgram.templates,
+              oldExercise.exerciseId,
+              newExercise.id
+            );
 
           if (templateUpdated) {
             await updateWorkoutProgram(activeProgram.id, {

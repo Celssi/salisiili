@@ -14,6 +14,7 @@ import {
   Timestamp,
   serverTimestamp,
   limit,
+  writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -188,7 +189,9 @@ export const deleteWorkout = async (workoutId: string) => {
   }
 };
 
-const getUserWorkoutsOnce = async (userId: string): Promise<Workout[]> => {
+export const getUserWorkoutsOnce = async (
+  userId: string
+): Promise<Workout[]> => {
   const q = query(
     collection(db, COLLECTIONS.WORKOUTS),
     where('userId', '==', userId),
@@ -580,21 +583,6 @@ export const getExerciseProgressHistory = async (
   return progress.reverse(); // Return in chronological order
 };
 
-// Listen to a specific workout for real-time updates
-const subscribeToWorkout = (
-  workoutId: string,
-  callback: (workout: Workout | null) => void
-) => {
-  const workoutRef = doc(db, COLLECTIONS.WORKOUTS, workoutId);
-  return onSnapshot(workoutRef, docSnap => {
-    if (docSnap.exists()) {
-      callback(workoutFromDoc(docSnap.id, docSnap.data(), true));
-    } else {
-      callback(null);
-    }
-  });
-};
-
 // Workout Program operations
 export const createWorkoutProgram = async (
   programData: Omit<WorkoutProgram, 'id' | 'createdAt' | 'updatedAt'>
@@ -680,3 +668,70 @@ export const setActiveWorkoutProgram = async (
     updatedAt: serverTimestamp(),
   });
 };
+
+const DELETE_BATCH_SIZE = 400;
+
+async function deleteDocsByIds(
+  collectionName: string,
+  ids: string[]
+): Promise<void> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  for (let index = 0; index < unique.length; index += DELETE_BATCH_SIZE) {
+    const batch = writeBatch(db);
+    for (const id of unique.slice(index, index + DELETE_BATCH_SIZE)) {
+      batch.delete(doc(db, collectionName, id));
+    }
+    await batch.commit();
+  }
+}
+
+/**
+ * Deletes the signed-in user's workouts, programs, exercise stats, and
+ * profile document. Shared exercise library entries are left untouched.
+ */
+export async function deleteAllUserData(userEmail: string): Promise<{
+  workouts: number;
+  programs: number;
+  stats: number;
+}> {
+  const [workoutsSnap, programsSnap, statsSnap] = await Promise.all([
+    getDocs(
+      query(
+        collection(db, COLLECTIONS.WORKOUTS),
+        where('userId', '==', userEmail)
+      )
+    ),
+    getDocs(
+      query(
+        collection(db, COLLECTIONS.WORKOUT_PROGRAMS),
+        where('userId', '==', userEmail)
+      )
+    ),
+    getDocs(
+      query(
+        collection(db, COLLECTIONS.EXERCISE_STATS),
+        where('userId', '==', userEmail)
+      )
+    ),
+  ]);
+
+  await deleteDocsByIds(
+    COLLECTIONS.WORKOUTS,
+    workoutsSnap.docs.map(d => d.id)
+  );
+  await deleteDocsByIds(
+    COLLECTIONS.WORKOUT_PROGRAMS,
+    programsSnap.docs.map(d => d.id)
+  );
+  await deleteDocsByIds(
+    COLLECTIONS.EXERCISE_STATS,
+    statsSnap.docs.map(d => d.id)
+  );
+  await deleteDoc(doc(db, COLLECTIONS.USERS, userEmail));
+
+  return {
+    workouts: workoutsSnap.size,
+    programs: programsSnap.size,
+    stats: statsSnap.size,
+  };
+}

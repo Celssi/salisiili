@@ -3,7 +3,12 @@ import {
   type GenerativeModel,
   type VertexInit,
 } from '@google-cloud/vertexai';
-import { DEFAULT_EXERCISES, type Exercise, type User } from '@/types';
+import {
+  DEFAULT_EXERCISES,
+  type Exercise,
+  type User,
+  type UserGoals,
+} from '@/types';
 import type {
   GeneratedWorkoutProgram,
   WeeklyCheckInAIResponse,
@@ -23,6 +28,8 @@ import {
   resolveVertexApiEndpoint,
   resolveVertexLocation,
 } from '@/lib/vertexEndpoint';
+
+export type { UserGoals };
 
 // Project configuration - use VERTEX_AI_PROJECT_ID for Vertex AI (billing required), falls back to Firebase project
 const project =
@@ -93,20 +100,6 @@ try {
   console.error('Failed to initialize Vertex AI client:', initError);
 }
 
-export interface UserGoals {
-  fitnessLevel: 'beginner' | 'intermediate' | 'advanced';
-  primaryGoals: ('strength' | 'muscle_gain' | 'endurance' | 'weight_loss')[];
-  availableDays: number; // Days per week
-  sessionDuration: number; // Minutes per session
-  equipmentAccess: (
-    'dumbbells' | 'barbells' | 'machines' | 'bodyweight' | 'cables'
-  )[];
-  injuries?: string[];
-  preferredMuscleGroups?: string[];
-  currentWeight?: number;
-  targetWeight?: number;
-}
-
 export interface AIResponse<T = unknown> {
   success: boolean;
   data?: T;
@@ -167,7 +160,7 @@ function attemptJSONRepair(content: string): string | null {
 // Generate workout template based on user goals
 export async function generateWorkoutTemplate(
   userGoals: UserGoals,
-  currentStats?: unknown
+  _currentStats?: unknown
 ): Promise<AIResponse<GeneratedWorkoutProgram>> {
   if (!slowModel) {
     console.error('Vertex AI model not initialized');

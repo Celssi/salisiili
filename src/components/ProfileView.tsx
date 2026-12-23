@@ -31,6 +31,7 @@ import { PageHeading } from '@/components/ui/page-heading';
 import { PAGE_CONTAINER_PROPS } from '@/components/ui/page-heading.utils';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import { UserRound } from 'lucide-react';
+import { ProfileDataCards } from '@/components/ProfileDataCards';
 
 interface ProfileState {
   userProfile: User | null;
@@ -95,7 +96,7 @@ function profileReducer(
 
 export default function ProfileView() {
   const helperTextFg = useColorModeValue('gray.600', 'gray.300');
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [
     { userProfile, weeklyFrequency, defaultSets, defaultReps, loading },
     dispatchProfile,
@@ -296,6 +297,12 @@ export default function ProfileView() {
             />
           </Card.Body>
         </Card.Root>
+
+        <ProfileDataCards
+          email={user?.email ?? undefined}
+          helperTextFg={helperTextFg}
+          onDeleted={signOut}
+        />
       </VStack>
     </Container>
   );

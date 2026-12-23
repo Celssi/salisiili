@@ -95,7 +95,7 @@ The security rules are configured to:
 - **Workout View**: Active workout logging with exercise selection, set tracking, and rest timer
 - **Calendar View**: Monthly and weekly calendar showing workout history and quick stats
 - **Stats View**: Progress charts, personal records, and detailed analytics
-- **Profile View**: User settings for gym frequency, default sets/reps, and account info
+- **Profile View**: User settings for gym frequency, default sets/reps, history export, and account data deletion
 
 ### Key Features
 
@@ -151,8 +151,8 @@ gcloud run deploy salisiili \
 
 ### Frontend
 
-- **Next.js 15**: React framework with App Router
-- **Chakra UI v2**: Component library for clean, accessible UI
+- **Next.js 16**: React framework with App Router
+- **Chakra UI 3**: Component library for clean, accessible UI
 - **Date-fns**: Date manipulation and formatting
 - **PWA**: Progressive Web App with service worker
 - **TypeScript**: Type-safe development
@@ -213,6 +213,7 @@ src/
 6. **View Progress**: Check the Stats view for progress charts and records
 7. **Plan Workouts**: Use the Calendar view to see workout history and plan ahead
 8. **Customize Settings**: Adjust preferences in the Profile view
+9. **Export or delete data**: Vie treenihistoria CSV- tai JSON-tiedostona, tai poista omat treenit, ohjelmat ja tilastot profiilista
 
 ## Contributing
 

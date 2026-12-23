@@ -1,4 +1,8 @@
 import { Timestamp } from 'firebase/firestore';
+import type {
+  InactivityCheckRecommendations,
+  WeeklyCheckInAIResponse,
+} from './ai';
 
 // Muscle group translations
 const MUSCLE_GROUP_TRANSLATIONS: Record<string, string> = {
@@ -43,6 +47,21 @@ export interface User {
   lastAICheckIn?: Timestamp;
   /** Mondays (YYYY-MM-DD) of weeks marked as a break; they never break the week chain. */
   pausedWeeks?: string[];
+}
+
+/** Goals collected when generating or checking in an AI workout program. */
+export interface UserGoals {
+  fitnessLevel: 'beginner' | 'intermediate' | 'advanced';
+  primaryGoals: ('strength' | 'muscle_gain' | 'endurance' | 'weight_loss')[];
+  availableDays: number; // Days per week
+  sessionDuration: number; // Minutes per session
+  equipmentAccess: (
+    'dumbbells' | 'barbells' | 'machines' | 'bodyweight' | 'cables'
+  )[];
+  injuries?: string[];
+  preferredMuscleGroups?: string[];
+  currentWeight?: number;
+  targetWeight?: number;
 }
 
 export type ExerciseMeasurementType = 'weight' | 'duration' | 'reps';
@@ -131,14 +150,14 @@ export interface WorkoutProgram {
   // AI-related metadata
   aiGenerated?: boolean;
   aiMetadata?: {
-    userGoals?: any;
+    userGoals?: UserGoals;
     generatedAt?: Timestamp;
     progressionPlan?: string;
     notes?: string;
     lastCheckIn?: Timestamp;
-    lastRecommendations?: any;
+    lastRecommendations?: WeeklyCheckInAIResponse;
     lastInactivityCheck?: Timestamp;
-    inactivityAdjustment?: any;
+    inactivityAdjustment?: InactivityCheckRecommendations;
   };
 }
 

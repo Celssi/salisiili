@@ -14,12 +14,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react';
 import { useColorModeValue } from '@/components/ui/color-mode';
-import {
-  StatRoot,
-  StatLabel,
-  StatValueText,
-  StatHelpText,
-} from '@/components/ui/stat';
+import { StatRoot, StatLabel, StatHelpText } from '@/components/ui/stat';
 import { DestructiveConfirmDialog } from '@/components/ui/destructive-confirm-dialog';
 import { ProgressRoot, ProgressBar } from '@/components/ui/progress';
 import { toaster } from '@/components/ui/toaster-store';

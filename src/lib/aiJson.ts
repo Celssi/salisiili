@@ -18,12 +18,3 @@ export function parseJsonFromAiText<T = unknown>(
     return { ok: false, error: msg };
   }
 }
-
-/** Vertex `GenerateContentResponse`-style text extraction (minimal typing). */
-export function textFromVertexResponse(response: {
-  candidates?: Array<{
-    content?: { parts?: Array<{ text?: string }> };
-  }>;
-}): string {
-  return response.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-}

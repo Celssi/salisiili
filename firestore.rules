@@ -19,11 +19,14 @@ service cloud.firestore {
     
     // Workouts collection - users can only access their own workouts
     match /workouts/{workoutId} {
-      allow read, write: if isAuthenticated() && isAllowedUser() && 
+      allow read, delete: if isAuthenticated() && isAllowedUser() &&
         resource.data.userId == request.auth.token.email;
-      
-      // Allow creating workouts
-      allow create: if isAuthenticated() && isAllowedUser() && 
+
+      allow update: if isAuthenticated() && isAllowedUser() &&
+        resource.data.userId == request.auth.token.email &&
+        request.resource.data.userId == request.auth.token.email;
+
+      allow create: if isAuthenticated() && isAllowedUser() &&
         request.resource.data.userId == request.auth.token.email;
     }
     
@@ -32,8 +35,11 @@ service cloud.firestore {
       // Allow reading and listing stats only for own data
       allow read, list: if isAuthenticated() && isAllowedUser() && resource.data.userId == request.auth.token.email;
       
-      // Allow writing existing stats - ensure user owns the data
-      allow write: if isAuthenticated() && isAllowedUser() && 
+      allow update: if isAuthenticated() && isAllowedUser() &&
+        resource.data.userId == request.auth.token.email &&
+        request.resource.data.userId == request.auth.token.email;
+
+      allow delete: if isAuthenticated() && isAllowedUser() &&
         resource.data.userId == request.auth.token.email;
       
       // Allow creating stats - ensure user creates for themselves
